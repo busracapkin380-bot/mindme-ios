@@ -6,6 +6,13 @@ workflows:
     environment:
       xcode: latest
     scripts:
+      - name: Install Tuist and Generate Project
+        script: |
+          if [ -f "Project.swift" ] || [ -f "Workspace.swift" ]; then
+            brew install --formula tuist || brew install tuist
+            tuist install || true
+            tuist generate --no-open
+          fi
       - name: Build Unsigned IPA
         script: |
           WORKSPACE=$(find . -maxdepth 3 -name "*.xcworkspace" | head -n 1)
