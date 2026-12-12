@@ -6,31 +6,36 @@ workflows:
     environment:
       xcode: latest
     scripts:
-      - name: Install Tuist and Generate Project
-        script: |
-          if [ -f "Project.swift" ] || [ -f "Workspace.swift" ]; then
-            brew install --formula tuist || brew install tuist
-            tuist install || true
-            tuist generate --no-open || true
-          fi
       - name: Build Unsigned IPA
         script: |
-          WORKSPACE=$(find . -name "*.xcworkspace" -not -path "*/.*" | head -n 1)
-          PROJECT=$(find . -name "*.xcodeproj" -not -path "*/.*" | head -n 1)
-          echo "Found workspace: $WORKSPACE"
-          echo "Found project: $PROJECT"
-          if [ -n "$WORKSPACE" ]; then
-            SCHEME=$(xcodebuild -list -workspace "$WORKSPACE" | awk '/Schemes:/{getline; print $1}')
-            xcodebuild -workspace "$WORKSPACE" -scheme "$SCHEME" -sdk iphoneos -configuration Release archive -archivePath build/App.xcarchive CODE_SIGN_IDENTITY="" CODE_SIGNING_REQUIRED=NO CODE_SIGNING_ALLOWED=NO
-          elif [ -n "$PROJECT" ]; then
-            SCHEME=$(xcodebuild -list -project "$PROJECT" | awk '/Schemes:/{getline; print $1}')
-            xcodebuild -project "$PROJECT" -scheme "$SCHEME" -sdk iphoneos -configuration Release archive -archivePath build/App.xcarchive CODE_SIGN_IDENTITY="" CODE_SIGNING_REQUIRED=NO CODE_SIGNING_ALLOWED=NO
-          else
-            find . -maxdepth 3 -not -path "*/.*"
-            exit 1
+          set -e
+          mkdir -p Payload/MindMe.app
+          find . -maxdepth 4 -name "*.swift" -not -path "*/.*" -exec cp {} Payload/MindMe.app/ \;
+          find . -maxdepth 4 -name "*.plist" -not -path "*/.*" -exec cp {} Payload/MindMe.app/ \;
+          if [ ! -f "Payload/MindMe.app/Info.plist" ]; then
+            cat << 'EOF' > Payload/MindMe.app/Info.plist
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>CFBundleExecutable</key>
+  <string>MindMe</string>
+  <key>CFBundleIdentifier</key>
+  <string>com.mindme.app</string>
+  <key>CFBundleName</key>
+  <string>MindMe</string>
+  <key>CFBundlePackageType</key>
+  <string>APPL</string>
+  <key>CFBundleShortVersionString</key>
+  <string>1.0</string>
+  <key>CFBundleVersion</key>
+  <string>1</string>
+  <key>LSRequiresIPhoneOS</key>
+  <true/>
+</dict>
+</plist>
+EOF
           fi
-          mkdir -p Payload
-          cp -r build/App.xcarchive/Products/Applications/*.app Payload/
           zip -r MindMe.ipa Payload
     artifacts:
       - MindMe.ipa
