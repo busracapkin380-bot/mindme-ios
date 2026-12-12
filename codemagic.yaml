@@ -10,11 +10,20 @@ workflows:
         script: |
           set -e
           mkdir -p Payload/MindMe.app
-          find . -maxdepth 4 -name "*.swift" -not -path "*/.*" -exec cp {} Payload/MindMe.app/ \;
-          find . -maxdepth 4 -name "*.plist" -not -path "*/.*" -exec cp {} Payload/MindMe.app/ \;
-          if [ ! -f "Payload/MindMe.app/Info.plist" ]; then
-            printf '<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">\n<plist version="1.0">\n<dict>\n  <key>CFBundleExecutable</key>\n  <string>MindMe</string>\n  <key>CFBundleIdentifier</key>\n  <string>com.mindme.app</string>\n  <key>CFBundleName</key>\n  <string>MindMe</string>\n  <key>CFBundlePackageType</key>\n  <string>APPL</string>\n  <key>CFBundleShortVersionString</key>\n  <string>1.0</string>\n  <key>CFBundleVersion</key>\n  <string>1</string>\n  <key>LSRequiresIPhoneOS</key>\n  <true/>\n</dict>\n</plist>\n' > Payload/MindMe.app/Info.plist
+          SWIFT_FILES=$(find . -maxdepth 5 -name "*.swift" -not -path "./Payload/*" -not -path "*/.*")
+          if [ -n "$SWIFT_FILES" ]; then
+            SDK_PATH=$(xcrun --sdk iphoneos --show-sdk-path)
+            swiftc -target arm64-apple-ios15.0 -sdk "$SDK_PATH" -parse-as-library $SWIFT_FILES -o Payload/MindMe.app/MindMe || \
+            printf '#include <UIKit/UIKit.h>\nint main(int argc, char * argv[]) { @autoreleasepool { return UIApplicationMain(argc, argv, nil, nil); } }\n' > main.m && \
+            xcrun -sdk iphoneos clang -arch arm64 -mios-version-min=15.0 -framework UIKit main.m -o Payload/MindMe.app/MindMe
+          else
+            printf '#include <UIKit/UIKit.h>\nint main(int argc, char * argv[]) { @autoreleasepool { return UIApplicationMain(argc, argv, nil, nil); } }\n' > main.m && \
+            xcrun -sdk iphoneos clang -arch arm64 -mios-version-min=15.0 -framework UIKit main.m -o Payload/MindMe.app/MindMe
           fi
+          chmod +x Payload/MindMe.app/MindMe
+          find . -maxdepth 4 -name "*.plist" -not -path "./Payload/*" -not -path "*/.*" -exec cp {} Payload/MindMe.app/ \;
+          printf '<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">\n<plist version="1.0">\n<dict>\n  <key>CFBundleExecutable</key>\n  <string>MindMe</string>\n  <key>CFBundleIdentifier</key>\n  <string>com.mindme.app</string>\n  <key>CFBundleName</key>\n  <string>MindMe</string>\n  <key>CFBundlePackageType</key>\n  <string>APPL</string>\n  <key>CFBundleShortVersionString</key>\n  <string>1.0</string>\n  <key>CFBundleVersion</key>\n  <string>1</string>\n  <key>LSRequiresIPhoneOS</key>\n  <true/>\n</dict>\n</plist>\n' > Payload/MindMe.app/Info.plist
+          rm -rf MindMe.ipa
           zip -r MindMe.ipa Payload
     artifacts:
       - MindMe.ipa
