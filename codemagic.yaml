@@ -9,7 +9,8 @@ workflows:
       - name: Generate Xcode Project (Tuist)
         script: |
           if [ -f "Project.swift" ] || [ -f "Workspace.swift" ]; then
-            curl -Ls https://install.tuist.io | bash
+            brew install tuist
+            tuist install || true
             tuist generate --no-open
           fi
       - name: Build Unsigned IPA
