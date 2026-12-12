@@ -6,23 +6,19 @@ workflows:
     environment:
       xcode: latest
     scripts:
-      - name: Generate Xcode Project (Tuist)
-        script: |
-          if [ -f "Project.swift" ] || [ -f "Workspace.swift" ]; then
-            brew install tuist
-            tuist install || true
-            tuist generate --no-open
-          fi
       - name: Build Unsigned IPA
         script: |
-          WORKSPACE=$(find . -maxdepth 2 -name "*.xcworkspace" | head -n 1)
-          PROJECT=$(find . -maxdepth 2 -name "*.xcodeproj" | head -n 1)
+          WORKSPACE=$(find . -maxdepth 3 -name "*.xcworkspace" | head -n 1)
+          PROJECT=$(find . -maxdepth 3 -name "*.xcodeproj" | head -n 1)
           if [ -n "$WORKSPACE" ]; then
             SCHEME=$(xcodebuild -list -workspace "$WORKSPACE" | awk '/Schemes:/{getline; print $1}')
             xcodebuild -workspace "$WORKSPACE" -scheme "$SCHEME" -sdk iphoneos -configuration Release archive -archivePath build/App.xcarchive CODE_SIGN_IDENTITY="" CODE_SIGNING_REQUIRED=NO CODE_SIGNING_ALLOWED=NO
-          else
+          elif [ -n "$PROJECT" ]; then
             SCHEME=$(xcodebuild -list -project "$PROJECT" | awk '/Schemes:/{getline; print $1}')
             xcodebuild -project "$PROJECT" -scheme "$SCHEME" -sdk iphoneos -configuration Release archive -archivePath build/App.xcarchive CODE_SIGN_IDENTITY="" CODE_SIGNING_REQUIRED=NO CODE_SIGNING_ALLOWED=NO
+          else
+            echo "No .xcworkspace or .xcodeproj found"
+            exit 1
           fi
           mkdir -p Payload
           cp -r build/App.xcarchive/Products/Applications/*.app Payload/
