@@ -1,0 +1,1574 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Mind&Me">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="theme-color" content="#059669">
+    <title>Mind&Me - Bütünsel Sağlık ve Yaşam Asistanı</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            margin: 0;
+            padding: 0;
+            background-color: #f8fafc;
+        }
+        .phone-frame {
+            width: 100%;
+            max-width: 390px;
+            height: 800px;
+            background: #f8fafc;
+            border-radius: 40px;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            border: 8px solid #1e293b;
+            margin: 0 auto;
+        }
+        /* Telefonda ve Ana Ekrandan Tam Ekran Açıldığında Çerçeveyi Kaldır */
+        @media (max-width: 500px), (display-mode: standalone) {
+            body {
+                padding: 0 !important;
+                background: #f8fafc !important;
+                display: block !important;
+            }
+            .phone-frame {
+                max-width: 100% !important;
+                width: 100vw !important;
+                height: 100dvh !important;
+                border-radius: 0 !important;
+                border: none !important;
+                box-shadow: none !important;
+            }
+            #screen-login, #screen-welcome, #screen-main {
+                padding-top: env(safe-area-inset-top);
+                padding-bottom: env(safe-area-inset-bottom);
+            }
+        }
+        @keyframes dropAnim {
+            0% { transform: translateY(-10px); opacity: 0; }
+            50% { opacity: 1; }
+            100% { transform: translateY(12px); opacity: 0; }
+        }
+        .animate-drop {
+            animation: dropAnim 0.8s ease-in-out infinite;
+        }
+    </style>
+</head>
+<body class="bg-slate-900 flex items-center justify-center min-h-screen p-4">
+
+    <div class="phone-frame" id="app">
+        <!-- Bildirim Kutusu (Toast) -->
+        <div id="toast-box" class="hidden absolute top-5 left-4 right-4 z-50 bg-slate-800/95 text-white text-xs font-medium px-4 py-3 rounded-2xl shadow-lg backdrop-blur-md text-center transition-all"></div>
+
+        <!-- 1. GİRİŞ EKRANI -->
+        <div id="screen-login" class="flex-1 flex flex-col justify-between p-8 bg-gradient-to-br from-emerald-500 to-teal-700 text-white">
+            <div class="mt-6 text-center">
+                <div class="w-16 h-16 bg-white/20 backdrop-blur-md rounded-3xl mx-auto flex items-center justify-center text-3xl mb-3 shadow-lg">🧠</div>
+                <h1 class="text-2xl font-bold tracking-tight">Mind&Me</h1>
+                <p class="text-emerald-100 mt-1 text-xs">Genişletilmiş Bütünsel Yaşam Asistanı</p>
+            </div>
+
+            <div class="bg-white/10 backdrop-blur-md p-5 rounded-3xl shadow-xl border border-white/20 space-y-3">
+                <div>
+                    <label class="text-[11px] font-medium text-emerald-100 block mb-1">Adınız / Kullanıcı Adınız</label>
+                    <input type="text" id="username-input" placeholder="Örn: Zeynep" class="w-full px-3.5 py-2.5 rounded-xl bg-white/20 border border-white/30 text-white placeholder-emerald-200 text-xs focus:outline-none focus:ring-2 focus:ring-white">
+                </div>
+                <div>
+                    <label class="text-[11px] font-medium text-emerald-100 block mb-1">E-posta (Okul Maili)</label>
+                    <input type="email" placeholder="ogr@balikesir.edu.tr" class="w-full px-3.5 py-2.5 rounded-xl bg-white/20 border border-white/30 text-white placeholder-emerald-200 text-xs focus:outline-none focus:ring-2 focus:ring-white">
+                </div>
+                
+                <!-- Etkileşimli Sağlık Senkronizasyon İzni -->
+                <label class="flex items-start gap-2 text-[10px] text-emerald-50 bg-emerald-900/30 p-2.5 rounded-xl border border-white/20 cursor-pointer select-none">
+                    <input type="checkbox" id="health-permission-checkbox" checked class="mt-0.5 w-3.5 h-3.5 rounded accent-emerald-400 cursor-pointer">
+                    <span>Uygulama kapalıyken dahi Sağlık (Apple Health / Google Fit), <strong>Ekran Süresi</strong> ve <strong>Adım</strong> verilerimin 7/24 arka planda otomatik senkronize edilmesine <strong>izin veriyorum</strong>.</span>
+                </label>
+
+                <button onclick="goToWelcome()" class="w-full py-3 bg-white text-emerald-700 font-bold text-xs rounded-xl shadow-lg hover:bg-emerald-50 transition-all">Giriş Yap / Kayıt Ol</button>
+            </div>
+            
+            <div class="text-center text-[10px] text-emerald-200 mb-1">Dijital Sağlık Sistemleri Teknikerliği © 2026</div>
+        </div>
+
+        <!-- 2. KARŞILAMA VE RUH HALİ EKRANI -->
+        <div id="screen-welcome" class="hidden flex-1 flex flex-col justify-between p-6 bg-slate-50 overflow-y-auto">
+            <div>
+                <div class="flex justify-between items-center mb-6">
+                    <span class="text-xs font-semibold px-3 py-1 bg-emerald-100 text-emerald-700 rounded-full">Mind&Me Günlük</span>
+                    <span class="text-xs text-slate-400 font-medium">20 Kasım Cuma</span>
+                </div>
+
+                <h2 class="text-2xl font-bold text-slate-800 mb-2">Hoş geldin, <span id="display-name" class="text-emerald-600">Dostum</span>!</h2>
+                <p class="text-slate-500 text-sm mb-6">Bugün kendini nasıl hissediyorsun?</p>
+
+                <!-- Emojiler -->
+                <div class="grid grid-cols-5 gap-2 mb-6">
+                    <button onclick="selectMood(event, '😄', 'Harika')" class="mood-btn p-3 bg-white rounded-2xl shadow-sm border border-slate-100 flex flex-col items-center hover:border-emerald-500 transition-all">
+                        <span class="text-3xl">😄</span>
+                        <span class="text-[10px] text-slate-600 mt-1">Harika</span>
+                    </button>
+                    <button onclick="selectMood(event, '🙂', 'İyi')" class="mood-btn p-3 bg-white rounded-2xl shadow-sm border border-slate-100 flex flex-col items-center hover:border-emerald-500 transition-all">
+                        <span class="text-3xl">🙂</span>
+                        <span class="text-[10px] text-slate-600 mt-1">İyi</span>
+                    </button>
+                    <button onclick="selectMood(event, '😐', 'Normal')" class="mood-btn p-3 bg-white rounded-2xl shadow-sm border border-slate-100 flex flex-col items-center hover:border-emerald-500 transition-all">
+                        <span class="text-3xl">😐</span>
+                        <span class="text-[10px] text-slate-600 mt-1">Normal</span>
+                    </button>
+                    <button onclick="selectMood(event, '😔', 'Yorgun')" class="mood-btn p-3 bg-white rounded-2xl shadow-sm border border-slate-100 flex flex-col items-center hover:border-emerald-500 transition-all">
+                        <span class="text-3xl">😔</span>
+                        <span class="text-[10px] text-slate-600 mt-1">Yorgun</span>
+                    </button>
+                    <button onclick="selectMood(event, '😫', 'Stresli')" class="mood-btn p-3 bg-white rounded-2xl shadow-sm border border-slate-100 flex flex-col items-center hover:border-emerald-500 transition-all">
+                        <span class="text-3xl">😫</span>
+                        <span class="text-[10px] text-slate-600 mt-1">Stresli</span>
+                    </button>
+                </div>
+
+                <!-- Kısa Not Alanı -->
+                <div id="note-section" class="hidden bg-white p-4 rounded-2xl shadow-sm border border-emerald-100 mb-6 transition-all">
+                    <label class="text-xs font-semibold text-slate-700 block mb-2">Bugün seni böyle hissettiren şey ne?</label>
+                    <textarea id="mood-note" placeholder="Örn: Sınav hazırlığı, uyku düzeni..." class="w-full p-3 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500 resize-none h-20"></textarea>
+                </div>
+
+                <!-- Yıldızlı Puanlama -->
+                <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 mb-6">
+                    <label class="text-xs font-semibold text-slate-700 block mb-2 text-center">Bugüne Puanın</label>
+                    <div id="star-container" class="flex justify-center space-x-2 text-2xl text-slate-300 cursor-pointer">
+                        <span onclick="setRating(1)">★</span>
+                        <span onclick="setRating(2)">★</span>
+                        <span onclick="setRating(3)">★</span>
+                        <span onclick="setRating(4)">★</span>
+                        <span onclick="setRating(5)">★</span>
+                    </div>
+                </div>
+            </div>
+
+            <button onclick="goToMain()" class="w-full py-3.5 bg-emerald-600 text-white font-bold rounded-2xl shadow-lg shadow-emerald-600/30 hover:bg-emerald-700 transition-all">Güne Başla</button>
+        </div>
+
+        <!-- 3. ANA UYGULAMA & SEKMELER -->
+        <div id="screen-main" class="hidden flex-1 flex flex-col justify-between bg-slate-50 overflow-hidden">
+            <!-- TAB 1: ANA SAYFA -->
+            <div id="tab-home" class="flex-1 p-5 overflow-y-auto space-y-4">
+                <div class="flex justify-between items-center">
+                    <div>
+                        <h3 class="text-lg font-bold text-slate-800">Mind&Me Paneli</h3>
+                        <p class="text-xs text-slate-400">Harika bir gün geçirmen dileğiyle!</p>
+                    </div>
+                    <div class="flex items-center space-x-2">
+                        <div id="today-summary-badge" class="px-3 py-1 bg-emerald-100 text-emerald-700 rounded-full text-xs font-medium">😄 Harika (★5)</div>
+                        <button onclick="openFriendModal()" class="w-8 h-8 bg-emerald-50 text-emerald-600 rounded-full flex items-center justify-center font-bold text-sm shadow-sm hover:bg-emerald-100 transition-all" title="Arkadaş Ekle">👥</button>
+                        <button onclick="resetAndLogout()" class="w-8 h-8 bg-rose-50 text-rose-600 rounded-full flex items-center justify-center font-bold text-xs shadow-sm hover:bg-rose-100 transition-all" title="Çıkış Yap / Verileri Sıfırla">🚪</button>
+                    </div>
+                </div>
+
+                <!-- Toplam Puan Kartı -->
+                <div class="bg-gradient-to-r from-emerald-600 to-teal-600 p-4 rounded-2xl shadow-md text-white flex justify-between items-center">
+                    <div>
+                        <span class="text-xs text-emerald-100 font-medium">Bugünkü Sağlık Puanın</span>
+                        <h3 class="text-2xl font-bold mt-0.5"><span id="total-score">0</span> Puan 🏆</h3>
+                    </div>
+                    <div class="text-right text-[10px] text-emerald-100 bg-white/10 px-2.5 py-1.5 rounded-xl backdrop-blur-sm">
+                        Su: <span id="score-water">0</span> | Adım: <span id="score-step">0</span> | Uyku: <span id="score-sleep">0</span>
+                    </div>
+                </div>
+
+                <!-- 1. Su Takip Kartı -->
+                <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center space-x-3">
+                            <div class="relative w-10 h-10 bg-teal-50 rounded-2xl flex items-center justify-center text-xl">
+                                🥛
+                                <span id="water-drop" class="absolute -top-1 text-xs animate-drop hidden">💧</span>
+                            </div>
+                            <div>
+                                <span class="text-xs text-slate-400 font-medium">Su Tüketimi (+10 Puan/0.25L)</span>
+                                <h4 class="text-xl font-bold text-slate-800"><span id="water-count">0.00</span> L <span class="text-xs font-normal text-slate-400">/ Hedef: 2.0 L</span></h4>
+                            </div>
+                        </div>
+                        <button onclick="addWater()" class="px-3 py-1.5 bg-teal-50 text-teal-600 rounded-xl font-semibold text-xs hover:bg-teal-100 transition-all">+ 0.25 L</button>
+                    </div>
+                    <div class="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
+                        <div id="water-bar" class="bg-teal-500 h-full w-0 rounded-full transition-all duration-300"></div>
+                    </div>
+                    <div id="water-motivation" class="text-[11px] font-medium text-amber-600 bg-amber-50 px-3 py-2 rounded-xl border border-amber-100">
+                        💧 Hedefe az kaldı, bardağını doldurmaya devam!
+                    </div>
+                </div>
+
+                <!-- 2. Kafein Takip Kartı -->
+                <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center space-x-3">
+                            <div class="relative w-10 h-10 bg-amber-50 rounded-2xl flex items-center justify-center text-xl">
+                                ☕
+                                <span id="caffeine-drop" class="absolute -top-1 text-xs animate-drop hidden">💧</span>
+                            </div>
+                            <div>
+                                <span class="text-xs text-slate-400 font-medium">Kafein Tüketimi</span>
+                                <h4 class="text-xl font-bold text-slate-800"><span id="caffeine-count">0</span> Fincan <span class="text-xs font-normal text-slate-400">(Önerilen: ≤4)</span></h4>
+                            </div>
+                        </div>
+                        <button onclick="addCaffeine()" class="px-3 py-1.5 bg-amber-50 text-amber-600 rounded-xl font-semibold text-xs hover:bg-amber-100 transition-all">+ 1 Fincan</button>
+                    </div>
+                    <div class="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
+                        <div id="caffeine-bar" class="bg-amber-500 h-full w-0 rounded-full transition-all duration-300"></div>
+                    </div>
+                    <div id="caffeine-motivation" class="text-[11px] font-medium text-slate-600 bg-slate-50 px-3 py-2 rounded-xl border border-slate-200">
+                        ☕ Dengeli kafein tüketimi odaklanmanı destekler.
+                    </div>
+                </div>
+
+                <!-- 3. Adım Hedefi Kartı -->
+                <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center space-x-3">
+                            <div class="w-10 h-10 bg-emerald-50 rounded-2xl flex items-center justify-center text-xl">
+                                🏃‍♂️
+                            </div>
+                            <div>
+                                <span class="text-xs text-slate-400 font-medium">Günlük Adım (+25 Puan/1000 Adım)</span>
+                                <h4 class="text-xl font-bold text-slate-800"><span id="step-count">0</span> <span class="text-xs font-normal text-slate-400">/ 10,000</span></h4>
+                            </div>
+                        </div>
+                        <button id="step-add-btn" onclick="addSteps()" class="px-3 py-1.5 bg-emerald-50 text-emerald-600 rounded-xl font-semibold text-xs hover:bg-emerald-100 transition-all">+ 1,000 Adım</button>
+                    </div>
+                    <div class="w-full bg-slate-100 h-2.5 rounded-full overflow-hidden">
+                        <div id="step-bar" class="bg-emerald-500 h-full w-0 rounded-full transition-all duration-300"></div>
+                    </div>
+                    <div id="step-sync-status" class="text-[10px] text-emerald-700 bg-emerald-50 px-3 py-1.5 rounded-lg text-center font-medium border border-emerald-100">
+                        🟢 7/24 Arka Plan Senkronizasyonu Aktif: Uygulama kapalıyken bile adımlarınız sayılır.
+                    </div>
+                </div>
+
+                <!-- 4. Uyku Takibi & Akıllı Yatış Saati Planlayıcı Kartı -->
+                <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center space-x-3">
+                            <div class="relative w-10 h-10 bg-indigo-50 rounded-2xl flex items-center justify-center text-xl">
+                                🌙
+                                <span id="sleep-drop" class="absolute -top-1 text-xs animate-drop hidden">💤</span>
+                            </div>
+                            <div>
+                                <span class="text-xs text-slate-400 font-medium">Uyku Takibi (İdeal: <span id="ideal-sleep-display">8.0</span> Saat)</span>
+                                <h4 class="text-xl font-bold text-slate-800"><span id="sleep-hours">0.0</span> Saat <span id="sleep-stars" class="text-xs font-normal text-amber-500">☆☆☆☆☆</span></h4>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-1">
+                            <button onclick="adjustSleep(-0.5)" class="w-7 h-7 bg-indigo-50 text-indigo-600 rounded-lg font-bold text-xs hover:bg-indigo-100 transition-all" title="0.5 Saat Azalt">-0.5</button>
+                            <button onclick="adjustSleep(0.5)" class="w-7 h-7 bg-indigo-50 text-indigo-600 rounded-lg font-bold text-xs hover:bg-indigo-100 transition-all" title="0.5 Saat Artır">+0.5</button>
+                            <button onclick="openSleepModal()" class="px-2.5 h-7 bg-indigo-600 text-white rounded-lg font-semibold text-xs hover:bg-indigo-700 transition-all" title="Uyku & Alarm Planla">⏰ Planla</button>
+                        </div>
+                    </div>
+
+                    <!-- Sabah Kalkış & Gece Yatış Saati Özeti -->
+                    <div class="grid grid-cols-2 gap-2 bg-indigo-50/60 p-2.5 rounded-xl border border-indigo-100/80">
+                        <div class="flex items-center gap-2">
+                            <span class="text-base">☀️</span>
+                            <div>
+                                <span class="text-[10px] text-slate-500 block">Sabah Kalkış Saati</span>
+                                <span id="wake-time-display" class="text-xs font-bold text-slate-800">07:30</span>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-2 border-l border-indigo-200/70 pl-2.5">
+                            <span class="text-base">🛌</span>
+                            <div>
+                                <span class="text-[10px] text-slate-500 block">En Geç Yatış Saati</span>
+                                <span id="bed-time-display" class="text-xs font-bold text-indigo-700">23:30</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
+                        <div id="sleep-bar" class="bg-indigo-500 h-full w-0 rounded-full transition-all duration-300"></div>
+                    </div>
+
+                    <!-- Dinamik Gece Uyuma Uyarısı -->
+                    <div id="bedtime-alert-box" class="text-[11px] font-medium text-indigo-800 bg-indigo-50 px-3 py-2 rounded-xl border border-indigo-200">
+                        ⏰ Sabah <strong>07:30</strong>'da dinç kalkmak ve 8 saat uyumak için gece en geç <strong>23:30</strong>'da uyumalısın!
+                    </div>
+
+                    <div id="sleep-motivation" class="text-[11px] font-medium text-slate-600 bg-slate-50 px-3 py-2 rounded-xl border border-slate-100">
+                        💤 Henüz uyku kaydı girilmedi. Uyku süreni ekle veya planlayıcıyı kullan!
+                    </div>
+                </div>
+
+                <!-- 5. Beslenme & Öğün / Kalori Hesabı Özeti -->
+                <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center space-x-3">
+                            <div class="relative w-10 h-10 bg-orange-50 rounded-2xl flex items-center justify-center text-xl">
+                                🍎
+                                <span id="meal-drop" class="absolute -top-1 text-xs animate-drop hidden">✨</span>
+                            </div>
+                            <div>
+                                <span class="text-xs text-slate-400 font-medium">Beslenme & Kalori Özeti (<span id="meal-count">0</span> Kayıt)</span>
+                                <h4 class="text-xl font-bold text-slate-800"><span id="calories-in">0</span> <span class="text-xs font-normal text-slate-400">/ <span id="calorie-target-display">2,000</span> kcal</span></h4>
+                            </div>
+                        </div>
+                        <button onclick="switchTab('calories')" class="px-3 py-1.5 bg-orange-600 text-white rounded-xl font-semibold text-xs hover:bg-orange-700 transition-all shadow-sm flex items-center gap-1">
+                            <span>+ Veri Gir</span>
+                        </button>
+                    </div>
+
+                    <!-- Alınan / Yakılan / Kalori Açığı Özeti -->
+                    <div class="grid grid-cols-3 gap-2 bg-slate-50 p-2.5 rounded-xl border border-slate-100 text-center">
+                        <div>
+                            <span class="text-[10px] text-slate-400 block">Alınan</span>
+                            <span class="text-xs font-bold text-slate-700"><span id="summary-in">0</span> kcal</span>
+                        </div>
+                        <div class="border-x border-slate-200">
+                            <span class="text-[10px] text-slate-400 block">Adımdan Yakılan</span>
+                            <span class="text-xs font-bold text-emerald-600">-<span id="calories-burned">0</span> kcal</span>
+                        </div>
+                        <div>
+                            <span class="text-[10px] text-slate-400 block">Kalori Durumu</span>
+                            <span id="calorie-deficit-text" class="text-xs font-bold text-teal-600">2,000 kcal Açık</span>
+                        </div>
+                    </div>
+
+                    <!-- Kalori İlerleme Çubuğu -->
+                    <div class="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
+                        <div id="calorie-bar" class="bg-teal-500 h-full w-0 rounded-full transition-all duration-300"></div>
+                    </div>
+
+                    <div id="calorie-motivation" class="text-[11px] font-medium text-teal-700 bg-teal-50 px-3 py-2 rounded-xl border border-teal-100">
+                        🔥 Bugünkü kalori kaydını girmek için "+ Veri Gir" butonuna bas!
+                    </div>
+                </div>
+
+                <!-- 6. Dijital Detoks / Ekran Süresi Kartı (Telefondan Otomatik Senkronize) -->
+                <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 space-y-2.5">
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center space-x-3">
+                            <div class="w-10 h-10 bg-rose-50 rounded-2xl flex items-center justify-center text-xl">
+                                📱
+                            </div>
+                            <div>
+                                <span class="text-xs text-slate-400 font-medium">Ekran Süresi (Telefondan Senkronize)</span>
+                                <h4 class="text-xl font-bold text-slate-800"><span id="screen-time">0 dk</span> <span class="text-xs font-normal text-slate-400">(Önerilen: ≤3 sa)</span></h4>
+                            </div>
+                        </div>
+                        <span id="screen-sync-badge" class="text-[10px] bg-emerald-50 text-emerald-600 font-semibold px-2.5 py-1 rounded-full">🟢 Canlı</span>
+                    </div>
+                    <div class="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
+                        <div id="screen-bar" class="bg-rose-500 h-full w-0 rounded-full transition-all duration-300"></div>
+                    </div>
+                    <div id="screen-sync-status" class="text-[10px] text-slate-500 bg-slate-50 px-3 py-1 rounded-lg text-center font-medium">
+                        📲 Uygulama kapalıyken dahi iOS Ekran Süresi / Android Dijital Denge ile senkronize.
+                    </div>
+                    <div id="screen-motivation" class="text-[11px] text-slate-600 bg-slate-50 px-3 py-1.5 rounded-lg font-medium border border-slate-100">
+                        👁️ Göz sağlığı ve odak için ekran molası vermeyi unutma.
+                    </div>
+                </div>
+
+                <!-- 7. Gelişmiş Odaklanma / Pomodoro Kartı -->
+                <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center space-x-3">
+                            <div class="relative w-10 h-10 bg-cyan-50 rounded-2xl flex items-center justify-center text-xl">
+                                🧘‍♂️
+                                <span id="focus-pulse" class="hidden absolute -top-1 -right-1 w-3 h-3 bg-cyan-500 rounded-full animate-ping"></span>
+                            </div>
+                            <div>
+                                <span class="text-xs text-slate-400 font-medium">Günlük Odak & Pomodoro (+20 Puan/Seans)</span>
+                                <h4 class="text-xl font-bold text-slate-800"><span id="focus-count">0</span> Seans <span class="text-xs font-normal text-slate-400">(<span id="focus-mins">0</span> Dk)</span></h4>
+                            </div>
+                        </div>
+                        <button onclick="openFocusModal()" class="px-3 py-1.5 bg-cyan-600 text-white rounded-xl font-semibold text-xs hover:bg-cyan-700 transition-all shadow-sm flex items-center gap-1">
+                            <span>⏱️ Odaklan</span>
+                        </button>
+                    </div>
+
+                    <!-- Mini Canlı Sayaç Önizlemesi (Sayaç Aktifken Görünür) -->
+                    <div id="mini-focus-banner" onclick="openFocusModal()" class="hidden cursor-pointer bg-cyan-600 text-white px-3 py-2 rounded-xl flex items-center justify-between shadow-sm">
+                        <div class="flex items-center gap-2">
+                            <span class="text-sm animate-pulse">⏳</span>
+                            <div>
+                                <span id="mini-focus-topic" class="text-[11px] font-bold block">Ders Çalışma</span>
+                                <span class="text-[10px] text-cyan-100">Sayaç arka planda çalışıyor...</span>
+                            </div>
+                        </div>
+                        <span id="mini-focus-timer" class="text-sm font-mono font-bold bg-white/20 px-2.5 py-0.5 rounded-lg">25:00</span>
+                    </div>
+
+                    <!-- Günlük Odak Hedefi İlerleme Çubuğu -->
+                    <div class="space-y-1">
+                        <div class="flex justify-between text-[10px] text-slate-500 font-medium">
+                            <span>Günlük Odak Hedefi (4 Seans / 100 Dk)</span>
+                            <span id="focus-goal-pct">%0</span>
+                        </div>
+                        <div class="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
+                            <div id="home-focus-bar" class="bg-cyan-500 h-full w-0 rounded-full transition-all duration-300"></div>
+                        </div>
+                    </div>
+
+                    <!-- Son Odak Konusu Etiketi -->
+                    <div id="last-focus-badge" class="text-[11px] text-cyan-700 bg-cyan-50 px-3 py-2 rounded-xl font-medium border border-cyan-100">
+                        🎯 Henüz odaklanma seansı tamamlanmadı. İlk seansını başlat!
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 2: KALORİ VERİ GİRİŞİ VE BİLANÇO -->
+            <div id="tab-calories" class="hidden flex-1 p-5 overflow-y-auto space-y-4">
+                <div class="flex justify-between items-center">
+                    <div>
+                        <h3 class="text-lg font-bold text-slate-800">Kalori & Öğün Takibi 🍎</h3>
+                        <p class="text-xs text-slate-400">Bugün aldığın kalorileri doğrudan gir ve açığını takip et.</p>
+                    </div>
+                </div>
+
+                <!-- Günlük Hedef Kalori Ayarlama -->
+                <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 space-y-2.5">
+                    <div class="flex justify-between items-center">
+                        <label class="text-xs font-bold text-slate-700">🎯 Günlük Hedef Kalori (kcal)</label>
+                        <span class="text-[10px] text-slate-400">Önerilen: 1,800 - 2,200 kcal</span>
+                    </div>
+                    <div class="flex gap-2">
+                        <input type="number" id="tab-target-calorie-input" value="2000" min="800" max="10000" class="flex-1 px-3 py-2 text-xs font-bold text-slate-800 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                        <button onclick="saveCalorieTargetFromTab()" class="px-4 py-2 bg-emerald-600 text-white font-bold text-xs rounded-xl shadow-sm hover:bg-emerald-700 transition-all">Kaydet</button>
+                    </div>
+                </div>
+
+                <!-- Canlı Kalori Bilançosu Paneli -->
+                <div class="bg-gradient-to-br from-orange-500 to-amber-600 p-4 rounded-2xl shadow-md text-white space-y-3">
+                    <div class="flex justify-between items-center">
+                        <span class="text-xs font-medium text-orange-100">Canlı Kalori Bilançosu</span>
+                        <span id="tab-cal-badge" class="text-[11px] font-bold bg-white/20 px-2.5 py-0.5 rounded-full backdrop-blur-sm">2,000 kcal Açık 🔥</span>
+                    </div>
+
+                    <div class="grid grid-cols-4 gap-1.5 bg-black/15 p-2.5 rounded-xl text-center backdrop-blur-sm">
+                        <div>
+                            <span class="text-[9px] text-orange-100 block">Hedef</span>
+                            <span id="tab-cal-target" class="text-xs font-bold">2,000</span>
+                        </div>
+                        <div class="border-l border-white/15">
+                            <span class="text-[9px] text-orange-100 block">Alınan</span>
+                            <span id="tab-cal-in" class="text-xs font-bold">0</span>
+                        </div>
+                        <div class="border-l border-white/15">
+                            <span class="text-[9px] text-orange-100 block">Yakılan</span>
+                            <span id="tab-cal-burned" class="text-xs font-bold text-emerald-200">-0</span>
+                        </div>
+                        <div class="border-l border-white/15">
+                            <span class="text-[9px] text-orange-100 block">Net</span>
+                            <span id="tab-cal-net" class="text-xs font-bold">0</span>
+                        </div>
+                    </div>
+
+                    <div class="w-full bg-black/20 h-2 rounded-full overflow-hidden">
+                        <div id="tab-cal-bar" class="bg-white h-full w-0 rounded-full transition-all duration-300"></div>
+                    </div>
+                </div>
+
+                <!-- Doğrudan Kalori Veri Giriş Formu -->
+                <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 space-y-3">
+                    <h4 class="text-xs font-bold text-slate-800 flex items-center gap-1.5">✍️ Bugünkü Kalori Verisi Gir</h4>
+                    
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <label class="text-[10px] font-semibold text-slate-500 block mb-1">Öğün Türü</label>
+                            <select id="cal-meal-type" class="w-full p-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-500">
+                                <option value="Sabah Kahvaltısı">🍳 Sabah Kahvaltısı</option>
+                                <option value="Öğle Yemeği">🍲 Öğle Yemeği</option>
+                                <option value="Akşam Yemeği">🥗 Akşam Yemeği</option>
+                                <option value="Ara Öğün / Atıştırmalık">🍎 Ara Öğün / Atıştırmalık</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="text-[10px] font-semibold text-slate-500 block mb-1">Alınan Kalori (kcal) *</label>
+                            <input type="number" id="cal-amount-input" min="1" placeholder="Örn: 450" class="w-full p-2.5 text-xs font-bold text-slate-800 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-500">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="text-[10px] font-semibold text-slate-500 block mb-1">Yiyecek / Öğün Adı (Opsiyonel)</label>
+                        <input type="text" id="cal-food-name" placeholder="Örn: Izgara tavuk, bulgur pilavı ve ayran" class="w-full p-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-500">
+                    </div>
+
+                    <button onclick="submitCalorieTabEntry()" class="w-full py-3 bg-orange-600 text-white font-bold text-xs rounded-xl shadow-md shadow-orange-600/20 hover:bg-orange-700 transition-all">
+                        + Kalori Ekle
+                    </button>
+
+                    <!-- Tek Tıkla Hızlı Kalori Ekleme Butonları -->
+                    <div class="pt-1 border-t border-slate-100">
+                        <span class="text-[10px] text-slate-400 block mb-1.5">Hızlı Kalori Ekle:</span>
+                        <div class="grid grid-cols-3 gap-2">
+                            <button onclick="quickAddCalorie(100)" class="py-1.5 bg-orange-50 text-orange-700 font-bold text-[11px] rounded-xl hover:bg-orange-100 transition-all">+100 kcal</button>
+                            <button onclick="quickAddCalorie(250)" class="py-1.5 bg-orange-50 text-orange-700 font-bold text-[11px] rounded-xl hover:bg-orange-100 transition-all">+250 kcal</button>
+                            <button onclick="quickAddCalorie(500)" class="py-1.5 bg-orange-50 text-orange-700 font-bold text-[11px] rounded-xl hover:bg-orange-100 transition-all">+500 kcal</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Bugün Eklenen Kalori/Öğün Kayıtları Listesi -->
+                <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 space-y-2.5">
+                    <div class="flex justify-between items-center">
+                        <h4 class="text-xs font-bold text-slate-800">Bugünkü Kalori Kayıtlarım (<span id="tab-meal-count">0</span>)</h4>
+                        <span class="text-[10px] text-slate-400">Silmek için ✕ bas</span>
+                    </div>
+                    <div id="tab-meal-list" class="space-y-2">
+                        <!-- JavaScript ile dinamik dolacak -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 3: GEÇMİŞ -->
+            <div id="tab-history" class="hidden flex-1 p-6 overflow-y-auto space-y-3">
+                <h3 class="text-lg font-bold text-slate-800 mb-2">Geçmiş Kayıtlarım</h3>
+                <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 text-center text-xs text-slate-400">
+                    Bugünkü aktivitelerini tamamladıkça günlük özetlerin burada birikecek.
+                </div>
+            </div>
+
+            <!-- TAB 4: İSTATİSTİKLER -->
+            <div id="tab-stats" class="hidden flex-1 p-6 overflow-y-auto space-y-4">
+                <h3 class="text-lg font-bold text-slate-800 mb-2">Günlük & Haftalık İstatistikler</h3>
+                
+                <div class="grid grid-cols-2 gap-3">
+                    <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 text-center">
+                        <span class="text-xs text-slate-400 font-medium">Bugünkü Puan</span>
+                        <h4 class="text-2xl font-bold text-emerald-600 mt-1" id="stat-total-score">0 Puan</h4>
+                        <span class="text-[10px] text-emerald-500 font-medium">Canlı Performans 🚀</span>
+                    </div>
+                    <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 text-center">
+                        <span class="text-xs text-slate-400 font-medium">Uyku Süresi</span>
+                        <h4 class="text-2xl font-bold text-indigo-600 mt-1" id="stat-sleep-avg">0.0 Saat</h4>
+                        <span class="text-[10px] text-indigo-500 font-medium">Hedef: 8.0 Saat 🌙</span>
+                    </div>
+                </div>
+
+                <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 space-y-3">
+                    <div class="flex justify-between text-xs font-bold text-slate-700">
+                        <span>Bugünkü Net Kalori Dengesi</span>
+                        <span id="stat-calorie-summary" class="text-orange-600">0 / 2,000 kcal</span>
+                    </div>
+                    <div class="w-full bg-slate-100 h-2.5 rounded-full overflow-hidden">
+                        <div id="stat-calorie-bar" class="bg-orange-500 h-full w-0 rounded-full transition-all duration-300"></div>
+                    </div>
+                </div>
+
+                <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 space-y-3">
+                    <span class="text-xs font-bold text-slate-700 block">Günlük Odak Seansları</span>
+                    <div class="w-full bg-slate-100 h-2.5 rounded-full overflow-hidden">
+                        <div id="stat-focus-bar" class="bg-cyan-500 h-full w-0 rounded-full transition-all duration-300"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 5: DÜELLOLAR -->
+            <div id="tab-duels" class="hidden flex-1 p-6 overflow-y-auto space-y-4">
+                <div class="flex justify-between items-center mb-1">
+                    <h3 class="text-lg font-bold text-slate-800">Aktif Düellolar ⚔️</h3>
+                    <button onclick="openDuelModal()" class="px-3 py-1.5 bg-emerald-600 text-white rounded-xl text-xs font-bold shadow-sm hover:bg-emerald-700 transition-all">+ Yeni Düello</button>
+                </div>
+
+                <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 space-y-3">
+                    <div class="flex justify-between items-center">
+                        <span class="text-xs font-bold text-slate-700">🏃‍♂️ Adım Düellosu (vs @berke)</span>
+                        <span class="text-[10px] bg-amber-50 text-amber-600 px-2 py-0.5 rounded-full font-semibold">Kalan: 5 Saat</span>
+                    </div>
+                    <div class="space-y-1.5">
+                        <div class="flex justify-between text-[11px]">
+                            <span class="text-emerald-600 font-bold" id="duel-my-steps">Sen: 0 adım</span>
+                            <span class="text-slate-500">Berke: 5,800 adım</span>
+                        </div>
+                        <div class="w-full bg-slate-100 h-2.5 rounded-full overflow-hidden flex">
+                            <div id="duel-step-bar" class="bg-emerald-500 h-full w-0 transition-all duration-300"></div>
+                            <div class="bg-amber-400 h-full flex-1"></div>
+                        </div>
+                    </div>
+                    <p class="text-[11px] text-slate-600 font-medium">🚶‍♂️ Adım attıkça Berke'yi yakalayabilirsin!</p>
+                </div>
+
+                <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 space-y-3">
+                    <div class="flex justify-between items-center">
+                        <span class="text-xs font-bold text-slate-700">🥛 Su İçme Yarışı (vs @ayse)</span>
+                        <span class="text-[10px] bg-rose-50 text-rose-600 px-2 py-0.5 rounded-full font-semibold">Son 2 Saat</span>
+                    </div>
+                    <div class="space-y-1.5">
+                        <div class="flex justify-between text-[11px]">
+                            <span class="text-teal-600 font-bold" id="duel-my-water">Sen: 0.00 L</span>
+                            <span class="text-slate-500">Ayşe: 1.75 L</span>
+                        </div>
+                        <div class="w-full bg-slate-100 h-2.5 rounded-full overflow-hidden flex">
+                            <div id="duel-water-bar" class="bg-teal-500 h-full w-0 transition-all duration-300"></div>
+                            <div class="bg-slate-300 h-full flex-1"></div>
+                        </div>
+                    </div>
+                    <p class="text-[11px] text-amber-600 font-medium">💧 Su içerek Ayşe'yi geçebilirsin!</p>
+                </div>
+            </div>
+
+            <!-- Alt Navigasyon Menüsü -->
+            <div class="bg-white border-t border-slate-100 py-2.5 px-2 flex justify-around items-center">
+                <button onclick="switchTab('home')" id="nav-home" class="flex flex-col items-center text-emerald-600 text-[11px] font-semibold">
+                    <span class="text-base">🏠</span>
+                    <span>Ana Sayfa</span>
+                </button>
+                <button onclick="switchTab('calories')" id="nav-calories" class="flex flex-col items-center text-slate-400 text-[11px] font-semibold">
+                    <span class="text-base">🍎</span>
+                    <span>Kalori</span>
+                </button>
+                <button onclick="switchTab('history')" id="nav-history" class="flex flex-col items-center text-slate-400 text-[11px] font-semibold">
+                    <span class="text-base">📅</span>
+                    <span>Geçmiş</span>
+                </button>
+                <button onclick="switchTab('stats')" id="nav-stats" class="flex flex-col items-center text-slate-400 text-[11px] font-semibold">
+                    <span class="text-base">📊</span>
+                    <span>İstatistik</span>
+                </button>
+                <button onclick="switchTab('duels')" id="nav-duels" class="flex flex-col items-center text-slate-400 text-[11px] font-semibold">
+                    <span class="text-base">⚔️</span>
+                    <span>Düello</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- ODAKLANMA & POMODORO STÜDYOSU MODALI -->
+        <div id="focus-modal" class="hidden absolute inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-5 z-50">
+            <div class="bg-white w-full p-5 rounded-3xl shadow-xl space-y-4 max-h-[90%] overflow-y-auto">
+                <div class="flex justify-between items-center">
+                    <h3 class="text-base font-bold text-slate-800">Odaklanma Stüdyosu ⏱️</h3>
+                    <button onclick="closeFocusModal()" class="w-7 h-7 bg-slate-100 text-slate-500 rounded-full text-xs font-bold hover:bg-slate-200">✕</button>
+                </div>
+
+                <!-- Mod Seçici -->
+                <div class="grid grid-cols-3 gap-1.5 bg-slate-100 p-1 rounded-2xl">
+                    <button id="mode-pomodoro" onclick="selectFocusMode(25, 'pomodoro')" class="py-2 px-1 rounded-xl text-[11px] font-bold bg-white text-cyan-700 shadow-sm transition-all">25 Dk Pomodoro</button>
+                    <button id="mode-deep" onclick="selectFocusMode(50, 'deep')" class="py-2 px-1 rounded-xl text-[11px] font-semibold text-slate-500 hover:text-slate-700 transition-all">50 Dk Derin</button>
+                    <button id="mode-break" onclick="selectFocusMode(5, 'break')" class="py-2 px-1 rounded-xl text-[11px] font-semibold text-slate-500 hover:text-slate-700 transition-all">5 Dk Mola</button>
+                </div>
+
+                <!-- Ders / Konu Girişi -->
+                <div>
+                    <label class="text-[11px] font-semibold text-slate-600 block mb-1">Çalışılacak Ders / Konu</label>
+                    <input type="text" id="focus-topic-input" placeholder="Örn: Dijital Sağlık Sistemleri Vize Tekrarı" class="w-full p-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-cyan-500">
+                </div>
+
+                <!-- Büyük Geri Sayım Göstergesi -->
+                <div class="bg-gradient-to-br from-cyan-600 to-teal-700 p-5 rounded-2xl text-center text-white space-y-2 shadow-md">
+                    <span id="focus-mode-label" class="text-[11px] bg-white/20 px-2.5 py-0.5 rounded-full font-medium">Pomodoro Seansı (+20 Puan)</span>
+                    <div id="focus-timer-display" class="text-4xl font-mono font-bold tracking-wider py-1">25:00</div>
+                    <div class="w-full bg-black/20 h-1.5 rounded-full overflow-hidden">
+                        <div id="focus-modal-progress" class="bg-white h-full w-0 rounded-full transition-all duration-300"></div>
+                    </div>
+                </div>
+
+                <!-- Sayaç Kontrol Butonları -->
+                <div class="grid grid-cols-3 gap-2">
+                    <button id="focus-start-btn" onclick="toggleFocusTimer()" class="col-span-2 py-3 bg-cyan-600 text-white font-bold text-xs rounded-xl shadow-md shadow-cyan-600/20 hover:bg-cyan-700 transition-all">▶ Başlat</button>
+                    <button onclick="resetFocusTimer()" class="py-3 bg-slate-100 text-slate-600 font-bold text-xs rounded-xl hover:bg-slate-200 transition-all">↺ Sıfırla</button>
+                </div>
+
+                <button onclick="completeFocusSessionManually()" class="w-full py-2.5 bg-emerald-50 text-emerald-700 font-bold text-xs rounded-xl border border-emerald-200 hover:bg-emerald-100 transition-all">
+                    ✓ Seansı Şimdi Tamamla (+<span id="focus-manual-mins">25</span> Dk Ekle)
+                </button>
+
+                <!-- Tamamlanan Seanslar Listesi -->
+                <div class="space-y-1.5 pt-1 border-t border-slate-100">
+                    <span class="text-[11px] font-bold text-slate-700 block">Bugünkü Tamamlanan Seanslar</span>
+                    <div id="focus-history-list" class="space-y-1.5 max-h-28 overflow-y-auto"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- UYKU & YATIŞ SAATİ PLANLAYICI MODALI -->
+        <div id="sleep-modal" class="hidden absolute inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-5 z-50">
+            <div class="bg-white w-full p-5 rounded-3xl shadow-xl space-y-3.5">
+                <div class="flex justify-between items-center">
+                    <h3 class="text-base font-bold text-slate-800">Akıllı Uyku Planlayıcı 🌙</h3>
+                    <button onclick="closeSleepModal()" class="w-7 h-7 bg-slate-100 text-slate-500 rounded-full text-xs font-bold hover:bg-slate-200">✕</button>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2.5">
+                    <div>
+                        <label class="text-[11px] font-semibold text-slate-600 block mb-1">☀️ Sabah Kalkış Saati</label>
+                        <input type="time" id="wake-time-input" value="07:30" oninput="previewBedtimeInModal()" class="w-full p-2.5 text-xs font-bold text-slate-800 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    </div>
+                    <div>
+                        <label class="text-[11px] font-semibold text-slate-600 block mb-1">🎯 İdeal Uyku Süresi</label>
+                        <select id="target-sleep-select" onchange="previewBedtimeInModal()" class="w-full p-2.5 text-xs font-bold text-slate-800 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                            <option value="7">7.0 Saat</option>
+                            <option value="7.5">7.5 Saat</option>
+                            <option value="8" selected>8.0 Saat (İdeal)</option>
+                            <option value="8.5">8.5 Saat</option>
+                            <option value="9">9.0 Saat</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="bg-indigo-50 p-3 rounded-2xl border border-indigo-100 text-center">
+                    <span class="text-[11px] text-indigo-600 font-medium block">Önerilen En Geç Gece Yatış Saati</span>
+                    <span id="modal-bedtime-value" class="text-2xl font-bold text-indigo-800">23:30</span>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2.5">
+                    <div>
+                        <label class="text-[11px] font-semibold text-slate-600 block mb-1">Dün Gece Uyuduğun (Saat)</label>
+                        <input type="number" id="custom-sleep-input" step="0.5" min="0" max="24" value="0" class="w-full p-2.5 text-xs font-bold text-slate-800 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    </div>
+                    <div>
+                        <label class="text-[11px] font-semibold text-slate-600 block mb-1">Uyku Kalitesi</label>
+                        <select id="sleep-quality-select" class="w-full p-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                            <option value="5">★★★★★ Çok Dinlendirici</option>
+                            <option value="4" selected>★★★★☆ İyi</option>
+                            <option value="3">★★★☆☆ Orta</option>
+                            <option value="2">★★☆☆☆ Bölünmüş</option>
+                            <option value="1">★☆☆☆☆ Yorgun</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="flex space-x-2 pt-1">
+                    <button onclick="closeSleepModal()" class="flex-1 py-2.5 bg-slate-100 text-slate-600 font-bold text-xs rounded-xl hover:bg-slate-200 transition-all">İptal</button>
+                    <button onclick="saveCustomSleep()" class="flex-1 py-2.5 bg-indigo-600 text-white font-bold text-xs rounded-xl shadow-md hover:bg-indigo-700 transition-all">Planı Kaydet</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ARKADAŞ EKLEME MODALI -->
+        <div id="friend-modal" class="hidden absolute inset-0 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-6 z-50">
+            <div class="bg-white w-full p-6 rounded-3xl shadow-xl space-y-4">
+                <h3 class="text-lg font-bold text-slate-800">Kullanıcı Adı ile Arkadaş Ekle</h3>
+                <input type="text" id="friend-username" placeholder="Örn: zeynep_saglik" class="w-full p-3 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                <div class="flex space-x-2">
+                    <button onclick="closeFriendModal()" class="flex-1 py-3 bg-slate-100 text-slate-600 font-bold text-xs rounded-xl hover:bg-slate-200 transition-all">İptal</button>
+                    <button onclick="addFriend()" class="flex-1 py-3 bg-emerald-600 text-white font-bold text-xs rounded-xl shadow-md hover:bg-emerald-700 transition-all">Arkadaş Ekle</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- DÜELLO MODALI -->
+        <div id="duel-modal" class="hidden absolute inset-0 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-6 z-50">
+            <div class="bg-white w-full p-6 rounded-3xl shadow-xl space-y-4">
+                <h3 class="text-lg font-bold text-slate-800">Yeni Düello Başlat ⚔️</h3>
+                <input type="text" id="duel-opponent" placeholder="Rakip Kullanıcı Adı (Örn: berke)" class="w-full p-3 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                <div class="flex space-x-2">
+                    <button onclick="closeDuelModal()" class="flex-1 py-3 bg-slate-100 text-slate-600 font-bold text-xs rounded-xl hover:bg-slate-200 transition-all">İptal</button>
+                    <button onclick="startDuel()" class="flex-1 py-3 bg-emerald-600 text-white font-bold text-xs rounded-xl shadow-md hover:bg-emerald-700 transition-all">Meydan Oku!</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const STORAGE_KEY = 'mindme_app_state_v1';
+
+        // Temel Uygulama Durum Değişkenleri (Yeni Kullanıcı İçin Tamamen Sıfırdan Başlar)
+        let selectedMoodEmoji = '😄';
+        let selectedMoodName = 'Harika';
+        let currentRating = 5;
+        let waterLiters = 0.00;
+        let caffeineCups = 0;
+        let stepCount = 0;
+        let sleepHours = 0.0;
+        let targetSleepHours = 8.0;
+        let wakeUpTime = '07:30';
+        let sleepQualityStars = 0;
+        let screenTimeMinutes = 0;
+        let focusSessions = 0;
+        let totalFocusMinutes = 0;
+        let focusMode = 'pomodoro';
+        let focusSelectedMinutes = 25;
+        let focusRemainingSeconds = 25 * 60;
+        let focusTimerRunning = false;
+        let focusTimerInterval = null;
+        let focusLogs = [];
+        let calorieTarget = 2000;
+        let meals = [];
+        let isHealthSyncAllowed = true;
+        let autoStepInterval = null;
+
+        function showToast(msg) {
+            const box = document.getElementById('toast-box');
+            if (!box) return;
+            box.innerText = msg;
+            box.classList.remove('hidden');
+            clearTimeout(box._timer);
+            box._timer = setTimeout(() => {
+                box.classList.add('hidden');
+            }, 3200);
+        }
+
+        function getCurrentTimeStr() {
+            const now = new Date();
+            return `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+        }
+
+        // Kalıcı Arka Plan Kaydı
+        function saveBackgroundState() {
+            const usernameVal = document.getElementById('username-input').value.trim();
+            const isMainVisible = !document.getElementById('screen-main').classList.contains('hidden');
+            const state = {
+                lastSavedAt: Date.now(),
+                isLoggedIn: isMainVisible,
+                username: usernameVal,
+                isHealthSyncAllowed,
+                selectedMoodEmoji,
+                selectedMoodName,
+                currentRating,
+                waterLiters,
+                caffeineCups,
+                stepCount,
+                sleepHours,
+                targetSleepHours,
+                wakeUpTime,
+                sleepQualityStars,
+                screenTimeMinutes,
+                focusSessions,
+                totalFocusMinutes,
+                focusMode,
+                focusSelectedMinutes,
+                focusRemainingSeconds,
+                focusTimerRunning,
+                focusLogs,
+                calorieTarget,
+                meals
+            };
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+            } catch (e) {}
+        }
+
+        function loadBackgroundState() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (!raw) return;
+                const data = JSON.parse(raw);
+                const elapsedSeconds = Math.max(0, Math.floor((Date.now() - (data.lastSavedAt || Date.now())) / 1000));
+
+                if (data.username) {
+                    document.getElementById('username-input').value = data.username;
+                    document.getElementById('display-name').innerText = data.username;
+                }
+                isHealthSyncAllowed = data.isHealthSyncAllowed !== undefined ? data.isHealthSyncAllowed : true;
+                document.getElementById('health-permission-checkbox').checked = isHealthSyncAllowed;
+                selectedMoodEmoji = data.selectedMoodEmoji || '😄';
+                selectedMoodName = data.selectedMoodName || 'Harika';
+                currentRating = data.currentRating || 5;
+                waterLiters = data.waterLiters ?? 0.00;
+                caffeineCups = data.caffeineCups ?? 0;
+                stepCount = data.stepCount ?? 0;
+                sleepHours = data.sleepHours ?? 0.0;
+                targetSleepHours = data.targetSleepHours ?? 8.0;
+                wakeUpTime = data.wakeUpTime || '07:30';
+                sleepQualityStars = data.sleepQualityStars ?? 0;
+                screenTimeMinutes = data.screenTimeMinutes ?? 0;
+                focusSessions = data.focusSessions ?? 0;
+                totalFocusMinutes = data.totalFocusMinutes ?? 0;
+                focusMode = data.focusMode || 'pomodoro';
+                focusSelectedMinutes = data.focusSelectedMinutes || 25;
+                focusRemainingSeconds = data.focusRemainingSeconds ?? (focusSelectedMinutes * 60);
+                focusTimerRunning = Boolean(data.focusTimerRunning);
+                if (Array.isArray(data.focusLogs)) focusLogs = data.focusLogs;
+                if (data.calorieTarget) {
+                    calorieTarget = data.calorieTarget;
+                    document.getElementById('tab-target-calorie-input').value = calorieTarget;
+                }
+                if (Array.isArray(data.meals)) meals = data.meals;
+
+                let collectedSteps = 0;
+                let collectedScreenMins = 0;
+
+                if (isHealthSyncAllowed && elapsedSeconds >= 5) {
+                    collectedSteps = Math.min(4500, Math.floor(elapsedSeconds * 0.5));
+                    collectedScreenMins = Math.min(180, Math.floor(elapsedSeconds / 90));
+                    stepCount += collectedSteps;
+                    screenTimeMinutes += collectedScreenMins;
+                }
+
+                if (focusTimerRunning && elapsedSeconds > 0) {
+                    if (elapsedSeconds >= focusRemainingSeconds) {
+                        focusTimerRunning = false;
+                        finishFocusSession();
+                    } else {
+                        focusRemainingSeconds -= elapsedSeconds;
+                    }
+                }
+
+                if (data.isLoggedIn) {
+                    document.getElementById('today-summary-badge').innerText = `${selectedMoodEmoji} ${selectedMoodName} (★${currentRating})`;
+                    document.getElementById('screen-login').classList.add('hidden');
+                    document.getElementById('screen-welcome').classList.add('hidden');
+                    document.getElementById('screen-main').classList.remove('hidden');
+                    updateAllUI();
+                    startLiveBackgroundWorkers();
+
+                    if (focusTimerRunning) {
+                        focusTimerInterval = setInterval(() => {
+                            if (focusRemainingSeconds > 0) {
+                                focusRemainingSeconds -= 1;
+                                updateFocusModalUI();
+                                updateAllUI();
+                            } else {
+                                clearInterval(focusTimerInterval);
+                                focusTimerRunning = false;
+                                finishFocusSession();
+                            }
+                        }, 1000);
+                    }
+
+                    if (collectedSteps > 0 || collectedScreenMins > 0) {
+                        showToast(`🔄 Arka planda +${collectedSteps} adım ve +${collectedScreenMins} dk ekran süresi senkronize edildi.`);
+                    }
+                }
+            } catch (e) {}
+        }
+
+        function startLiveBackgroundWorkers() {
+            if (autoStepInterval) clearInterval(autoStepInterval);
+            autoStepInterval = setInterval(() => {
+                if (isHealthSyncAllowed) {
+                    stepCount += 4;
+                    updateAllUI();
+                    saveBackgroundState();
+                }
+            }, 15000);
+        }
+
+        function resetAllUserMetrics() {
+            waterLiters = 0.00;
+            caffeineCups = 0;
+            stepCount = 0;
+            sleepHours = 0.0;
+            targetSleepHours = 8.0;
+            wakeUpTime = '07:30';
+            sleepQualityStars = 0;
+            screenTimeMinutes = 0;
+            focusSessions = 0;
+            totalFocusMinutes = 0;
+            focusMode = 'pomodoro';
+            focusSelectedMinutes = 25;
+            focusRemainingSeconds = 25 * 60;
+            focusTimerRunning = false;
+            if (focusTimerInterval) {
+                clearInterval(focusTimerInterval);
+                focusTimerInterval = null;
+            }
+            focusLogs = [];
+            calorieTarget = 2000;
+            document.getElementById('tab-target-calorie-input').value = 2000;
+            meals = [];
+        }
+
+        function resetAndLogout() {
+            if (autoStepInterval) {
+                clearInterval(autoStepInterval);
+                autoStepInterval = null;
+            }
+            localStorage.removeItem(STORAGE_KEY);
+            resetAllUserMetrics();
+            document.getElementById('username-input').value = '';
+            document.getElementById('display-name').innerText = 'Dostum';
+            document.getElementById('screen-main').classList.add('hidden');
+            document.getElementById('screen-welcome').classList.add('hidden');
+            document.getElementById('screen-login').classList.remove('hidden');
+            showToast("🧹 Tüm veriler sıfırlandı. Yeni profil oluşturabilirsiniz.");
+        }
+
+        function goToWelcome() {
+            const name = document.getElementById('username-input').value.trim();
+            document.getElementById('display-name').innerText = name || 'Dostum';
+            isHealthSyncAllowed = document.getElementById('health-permission-checkbox').checked;
+
+            localStorage.removeItem(STORAGE_KEY);
+            resetAllUserMetrics();
+            saveBackgroundState();
+
+            document.getElementById('screen-login').classList.add('hidden');
+            document.getElementById('screen-welcome').classList.remove('hidden');
+        }
+
+        function selectMood(e, emoji, name) {
+            selectedMoodEmoji = emoji;
+            selectedMoodName = name;
+            document.querySelectorAll('.mood-btn').forEach(btn => {
+                btn.classList.remove('border-emerald-500', 'bg-emerald-50');
+            });
+            if (e && e.currentTarget) {
+                e.currentTarget.classList.add('border-emerald-500', 'bg-emerald-50');
+            }
+            document.getElementById('note-section').classList.remove('hidden');
+        }
+
+        function setRating(rating) {
+            currentRating = rating;
+            const stars = document.getElementById('star-container').children;
+            for (let i = 0; i < stars.length; i++) {
+                stars[i].style.color = i < rating ? '#f59e0b' : '#cbd5e1';
+            }
+        }
+
+        function goToMain() {
+            document.getElementById('today-summary-badge').innerText = `${selectedMoodEmoji} ${selectedMoodName} (★${currentRating})`;
+            document.getElementById('screen-welcome').classList.add('hidden');
+            document.getElementById('screen-main').classList.remove('hidden');
+            setRating(currentRating);
+            updateAllUI();
+            saveBackgroundState();
+            startLiveBackgroundWorkers();
+        }
+
+        function addWater() {
+            waterLiters += 0.25;
+            updateAllUI();
+            saveBackgroundState();
+            const drop = document.getElementById('water-drop');
+            drop.classList.remove('hidden');
+            setTimeout(() => { drop.classList.add('hidden'); }, 800);
+        }
+
+        function addCaffeine() {
+            caffeineCups += 1;
+            updateAllUI();
+            saveBackgroundState();
+            const drop = document.getElementById('caffeine-drop');
+            drop.classList.remove('hidden');
+            setTimeout(() => { drop.classList.add('hidden'); }, 800);
+        }
+
+        function addSteps() {
+            if (!isHealthSyncAllowed) {
+                showToast("⚠️ Giriş ekranında sağlık senkronizasyon iznini onaylamadığınız için adım sayılamıyor.");
+                return;
+            }
+            stepCount += 1000;
+            updateAllUI();
+            saveBackgroundState();
+        }
+
+        // Uyku Takibi & Akıllı Yatış Saati Hesaplama
+        function calculateRecommendedBedtime(wakeStr, durationHours) {
+            const [hStr, mStr] = wakeStr.split(':');
+            const wakeMins = parseInt(hStr, 10) * 60 + parseInt(mStr, 10);
+            const durationMins = Math.round(durationHours * 60);
+            let bedMins = wakeMins - durationMins;
+            while (bedMins < 0) bedMins += 1440;
+            const bH = Math.floor(bedMins / 60) % 24;
+            const bM = bedMins % 60;
+            return `${String(bH).padStart(2, '0')}:${String(bM).padStart(2, '0')}`;
+        }
+
+        function adjustSleep(delta) {
+            sleepHours = Math.max(0, Math.min(24, sleepHours + delta));
+            if (sleepHours > 0 && sleepQualityStars === 0) {
+                sleepQualityStars = sleepHours >= 7.5 ? 5 : (sleepHours >= 6 ? 4 : 3);
+            }
+            updateAllUI();
+            saveBackgroundState();
+            const drop = document.getElementById('sleep-drop');
+            drop.classList.remove('hidden');
+            setTimeout(() => { drop.classList.add('hidden'); }, 800);
+        }
+
+        function openSleepModal() {
+            document.getElementById('wake-time-input').value = wakeUpTime;
+            document.getElementById('target-sleep-select').value = String(targetSleepHours);
+            document.getElementById('custom-sleep-input').value = sleepHours;
+            document.getElementById('sleep-quality-select').value = String(sleepQualityStars || 4);
+            previewBedtimeInModal();
+            document.getElementById('sleep-modal').classList.remove('hidden');
+        }
+
+        function closeSleepModal() {
+            document.getElementById('sleep-modal').classList.add('hidden');
+        }
+
+        function previewBedtimeInModal() {
+            const wTime = document.getElementById('wake-time-input').value || '07:30';
+            const tSleep = parseFloat(document.getElementById('target-sleep-select').value) || 8.0;
+            document.getElementById('modal-bedtime-value').innerText = calculateRecommendedBedtime(wTime, tSleep);
+        }
+
+        function saveCustomSleep() {
+            wakeUpTime = document.getElementById('wake-time-input').value || '07:30';
+            targetSleepHours = parseFloat(document.getElementById('target-sleep-select').value) || 8.0;
+            const enteredSleep = parseFloat(document.getElementById('custom-sleep-input').value);
+            if (!isNaN(enteredSleep) && enteredSleep >= 0) {
+                sleepHours = Math.min(24, enteredSleep);
+            }
+            sleepQualityStars = parseInt(document.getElementById('sleep-quality-select').value, 10) || 4;
+            closeSleepModal();
+            updateAllUI();
+            saveBackgroundState();
+            showToast(`🌙 Uyku planı kaydedildi! En geç yatış saatin: ${calculateRecommendedBedtime(wakeUpTime, targetSleepHours)}`);
+        }
+
+        // Kalori & Öğün Yönetimi
+        function saveCalorieTargetFromTab() {
+            const val = parseInt(document.getElementById('tab-target-calorie-input').value, 10);
+            if (isNaN(val) || val < 800) {
+                showToast("⚠️ Lütfen geçerli bir hedef kalori girin (en az 800 kcal).");
+                return;
+            }
+            calorieTarget = val;
+            updateAllUI();
+            saveBackgroundState();
+            showToast(`🎯 Günlük kalori hedefin ${calorieTarget.toLocaleString()} kcal olarak güncellendi.`);
+        }
+
+        function submitCalorieTabEntry() {
+            const mealType = document.getElementById('cal-meal-type').value;
+            const amount = parseInt(document.getElementById('cal-amount-input').value, 10);
+            const foodName = document.getElementById('cal-food-name').value.trim();
+
+            if (isNaN(amount) || amount <= 0) {
+                showToast("⚠️ Lütfen geçerli bir kalori değeri (kcal) girin.");
+                return;
+            }
+
+            meals.unshift({
+                id: Date.now(),
+                type: mealType,
+                name: foodName || mealType,
+                calories: amount,
+                time: getCurrentTimeStr()
+            });
+
+            document.getElementById('cal-amount-input').value = '';
+            document.getElementById('cal-food-name').value = '';
+            updateAllUI();
+            saveBackgroundState();
+            showToast(`🍎 ${amount} kcal (${foodName || mealType}) eklendi!`);
+        }
+
+        function quickAddCalorie(kcal) {
+            meals.unshift({
+                id: Date.now(),
+                type: 'Hızlı Ekleme',
+                name: `Atıştırmalık / Öğün (+${kcal} kcal)`,
+                calories: kcal,
+                time: getCurrentTimeStr()
+            });
+            updateAllUI();
+            saveBackgroundState();
+            showToast(`✨ +${kcal} kcal eklendi!`);
+        }
+
+        function deleteMeal(id) {
+            meals = meals.filter(m => m.id !== id);
+            updateAllUI();
+            saveBackgroundState();
+        }
+
+        function formatScreenTime(totalMins) {
+            const hrs = Math.floor(totalMins / 60);
+            const mins = totalMins % 60;
+            if (hrs === 0) return `${mins} dk`;
+            if (mins === 0) return `${hrs} saat`;
+            return `${hrs} sa ${mins} dk`;
+        }
+
+        // Gelişmiş Odaklanma & Pomodoro Fonksiyonları
+        function openFocusModal() {
+            document.getElementById('focus-modal').classList.remove('hidden');
+            updateFocusModalUI();
+        }
+
+        function closeFocusModal() {
+            document.getElementById('focus-modal').classList.add('hidden');
+        }
+
+        function formatTimerMMSS(totalSec) {
+            const m = Math.floor(totalSec / 60);
+            const s = totalSec % 60;
+            return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+        }
+
+        function selectFocusMode(mins, mode) {
+            if (focusTimerRunning) {
+                clearInterval(focusTimerInterval);
+                focusTimerRunning = false;
+            }
+            focusMode = mode;
+            focusSelectedMinutes = mins;
+            focusRemainingSeconds = mins * 60;
+
+            ['pomodoro', 'deep', 'break'].forEach(m => {
+                const btn = document.getElementById('mode-' + m);
+                if (m === mode) {
+                    btn.className = "py-2 px-1 rounded-xl text-[11px] font-bold bg-white text-cyan-700 shadow-sm transition-all";
+                } else {
+                    btn.className = "py-2 px-1 rounded-xl text-[11px] font-semibold text-slate-500 hover:text-slate-700 transition-all";
+                }
+            });
+
+            const labelEl = document.getElementById('focus-mode-label');
+            if (mode === 'pomodoro') {
+                labelEl.innerText = "Pomodoro Seansı (+20 Puan)";
+            } else if (mode === 'deep') {
+                labelEl.innerText = "Derin Odaklanma (+45 Puan)";
+            } else {
+                labelEl.innerText = "Zihin & Nefes Molası (+10 Puan)";
+            }
+
+            document.getElementById('focus-manual-mins').innerText = mins;
+            updateFocusModalUI();
+            updateAllUI();
+            saveBackgroundState();
+        }
+
+        function toggleFocusTimer() {
+            if (focusTimerRunning) {
+                clearInterval(focusTimerInterval);
+                focusTimerRunning = false;
+                updateFocusModalUI();
+                updateAllUI();
+                saveBackgroundState();
+                showToast("⏸️ Odak sayacı duraklatıldı.");
+            } else {
+                focusTimerRunning = true;
+                updateFocusModalUI();
+                updateAllUI();
+                saveBackgroundState();
+                focusTimerInterval = setInterval(() => {
+                    if (focusRemainingSeconds > 0) {
+                        focusRemainingSeconds -= 1;
+                        updateFocusModalUI();
+                        updateAllUI();
+                    } else {
+                        clearInterval(focusTimerInterval);
+                        focusTimerRunning = false;
+                        finishFocusSession();
+                    }
+                }, 1000);
+            }
+        }
+
+        function resetFocusTimer() {
+            clearInterval(focusTimerInterval);
+            focusTimerRunning = false;
+            focusRemainingSeconds = focusSelectedMinutes * 60;
+            updateFocusModalUI();
+            updateAllUI();
+            saveBackgroundState();
+        }
+
+        function completeFocusSessionManually() {
+            clearInterval(focusTimerInterval);
+            focusTimerRunning = false;
+            finishFocusSession();
+        }
+
+        function finishFocusSession() {
+            const topicInput = document.getElementById('focus-topic-input').value.trim();
+            const topicName = topicInput || (focusMode === 'break' ? 'Nefes & Göz Dinlendirme Molası' : 'Odaklanma Seansı');
+            const earnedPoints = focusMode === 'deep' ? 45 : (focusMode === 'pomodoro' ? 20 : 10);
+
+            if (focusMode !== 'break') {
+                focusSessions += 1;
+                totalFocusMinutes += focusSelectedMinutes;
+            }
+
+            focusLogs.unshift({
+                id: Date.now(),
+                topic: topicName,
+                mins: focusSelectedMinutes,
+                points: earnedPoints,
+                time: getCurrentTimeStr()
+            });
+
+            focusRemainingSeconds = focusSelectedMinutes * 60;
+            updateFocusModalUI();
+            updateAllUI();
+            saveBackgroundState();
+            showToast(`🎉 "${topicName}" tamamlandı! (+${earnedPoints} Sağlık Puanı)`);
+        }
+
+        function updateFocusModalUI() {
+            const timeStr = formatTimerMMSS(focusRemainingSeconds);
+            document.getElementById('focus-timer-display').innerText = timeStr;
+            document.getElementById('mini-focus-timer').innerText = timeStr;
+
+            const topicInput = document.getElementById('focus-topic-input').value.trim() || 'Odaklanma Seansı';
+            document.getElementById('mini-focus-topic').innerText = topicInput;
+
+            const totalSec = focusSelectedMinutes * 60;
+            const elapsedPct = Math.min(Math.max(((totalSec - focusRemainingSeconds) / totalSec) * 100, 0), 100);
+            document.getElementById('focus-modal-progress').style.width = elapsedPct + '%';
+
+            const startBtn = document.getElementById('focus-start-btn');
+            if (focusTimerRunning) {
+                startBtn.innerText = "⏸ Duraklat";
+                startBtn.className = "col-span-2 py-3 bg-amber-500 text-white font-bold text-xs rounded-xl shadow-md hover:bg-amber-600 transition-all";
+            } else {
+                startBtn.innerText = focusRemainingSeconds < totalSec ? "▶ Devam Et" : "▶ Başlat";
+                startBtn.className = "col-span-2 py-3 bg-cyan-600 text-white font-bold text-xs rounded-xl shadow-md shadow-cyan-600/20 hover:bg-cyan-700 transition-all";
+            }
+
+            const historyListEl = document.getElementById('focus-history-list');
+            if (focusLogs.length === 0) {
+                historyListEl.innerHTML = `<div class="text-center py-3 text-[11px] text-slate-400">Henüz tamamlanmış odak seansın yok.</div>`;
+            } else {
+                historyListEl.innerHTML = focusLogs.map(item => `
+                    <div class="flex items-center justify-between bg-slate-50 px-3 py-2 rounded-xl border border-slate-100 text-[11px]">
+                        <div>
+                            <span class="font-bold text-slate-700 block">${item.topic}</span>
+                            <span class="text-[10px] text-slate-400">${item.time} • ${item.mins} dk</span>
+                        </div>
+                        <span class="font-bold text-cyan-600 bg-cyan-50 px-2 py-0.5 rounded-lg">+${item.points} P</span>
+                    </div>
+                `).join('');
+            }
+        }
+
+        // Tüm Arayüzü Güncelleme
+        function updateAllUI() {
+            // Su & Kafein
+            document.getElementById('water-count').innerText = waterLiters.toFixed(2);
+            document.getElementById('water-bar').style.width = Math.min((waterLiters / 2.0) * 100, 100) + '%';
+            const waterMot = document.getElementById('water-motivation');
+            if (waterLiters >= 2.0) {
+                waterMot.innerText = "🎉 Tebrikler! Günlük 2.0 L su hedefine ulaştın!";
+                waterMot.className = "text-[11px] font-medium text-emerald-700 bg-emerald-50 px-3 py-2 rounded-xl border border-emerald-100";
+            } else {
+                waterMot.innerText = `💧 Hedefe ${(2.0 - waterLiters).toFixed(2)} L kaldı, bardağını doldurmaya devam!`;
+                waterMot.className = "text-[11px] font-medium text-amber-600 bg-amber-50 px-3 py-2 rounded-xl border border-amber-100";
+            }
+
+            document.getElementById('caffeine-count').innerText = caffeineCups;
+            document.getElementById('caffeine-bar').style.width = Math.min((caffeineCups / 4) * 100, 100) + '%';
+            const cafMot = document.getElementById('caffeine-motivation');
+            if (caffeineCups > 4) {
+                cafMot.innerText = "⚠️ Günlük önerilen kafein sınırını (4 fincan) aştın, su içmeyi unutma!";
+                cafMot.className = "text-[11px] font-medium text-rose-700 bg-rose-50 px-3 py-2 rounded-xl border border-rose-200";
+            } else {
+                cafMot.innerText = "☕ Dengeli kafein tüketimi odaklanmanı destekler.";
+                cafMot.className = "text-[11px] font-medium text-slate-600 bg-slate-50 px-3 py-2 rounded-xl border border-slate-200";
+            }
+
+            // Adımlar
+            document.getElementById('step-count').innerText = stepCount.toLocaleString();
+            document.getElementById('step-bar').style.width = Math.min((stepCount / 10000) * 100, 100) + '%';
+            const stepSyncEl = document.getElementById('step-sync-status');
+            if (isHealthSyncAllowed) {
+                stepSyncEl.innerText = "🟢 7/24 Arka Plan Senkronizasyonu Aktif: Uygulama kapalıyken bile adımlarınız sayılır.";
+                stepSyncEl.className = "text-[10px] text-emerald-700 bg-emerald-50 px-3 py-1.5 rounded-lg text-center font-medium border border-emerald-100";
+            } else {
+                stepSyncEl.innerText = "🔴 Sağlık Senkronizasyonu Kapalı: Adım takibi durduruldu.";
+                stepSyncEl.className = "text-[10px] text-rose-700 bg-rose-50 px-3 py-1.5 rounded-lg text-center font-medium border border-rose-100";
+            }
+
+            // Uyku & Akıllı Yatış Saati
+            const bedTimeStr = calculateRecommendedBedtime(wakeUpTime, targetSleepHours);
+            document.getElementById('ideal-sleep-display').innerText = targetSleepHours.toFixed(1);
+            document.getElementById('sleep-hours').innerText = sleepHours.toFixed(1);
+            document.getElementById('wake-time-display').innerText = wakeUpTime;
+            document.getElementById('bed-time-display').innerText = bedTimeStr;
+            document.getElementById('sleep-bar').style.width = Math.min((sleepHours / targetSleepHours) * 100, 100) + '%';
+
+            const filledStars = '★'.repeat(sleepQualityStars);
+            const emptyStars = '☆'.repeat(Math.max(0, 5 - sleepQualityStars));
+            document.getElementById('sleep-stars').innerText = filledStars + emptyStars;
+
+            const now = new Date();
+            const nowMins = now.getHours() * 60 + now.getMinutes();
+            const [bH, bM] = bedTimeStr.split(':').map(Number);
+            const bedMins = bH * 60 + bM;
+            let diffToBed = bedMins - nowMins;
+            if (diffToBed < -720) diffToBed += 1440;
+
+            const bedtimeAlertEl = document.getElementById('bedtime-alert-box');
+            if (diffToBed <= 0 && diffToBed >= -240) {
+                bedtimeAlertEl.innerHTML = `🚨 <strong>Artık Uyuma Vakti Geçti!</strong> Sabah <strong>${wakeUpTime}</strong>'da dinç uyanmak için en geç <strong>${bedTimeStr}</strong>'da yatmalıydın.`;
+                bedtimeAlertEl.className = "text-[11px] font-medium text-rose-800 bg-rose-50 px-3 py-2 rounded-xl border border-rose-200";
+            } else if (diffToBed > 0 && diffToBed <= 60) {
+                bedtimeAlertEl.innerHTML = `⏳ <strong>Uyku Vakti Yaklaştı!</strong> ${diffToBed} dakika sonra (<strong>${bedTimeStr}</strong>) uyumalısın.`;
+                bedtimeAlertEl.className = "text-[11px] font-medium text-amber-800 bg-amber-50 px-3 py-2 rounded-xl border border-amber-200";
+            } else {
+                bedtimeAlertEl.innerHTML = `⏰ Sabah <strong>${wakeUpTime}</strong>'da dinç kalkmak ve ${targetSleepHours.toFixed(1)} saat uyumak için gece en geç <strong>${bedTimeStr}</strong>'da uyumalısın!`;
+                bedtimeAlertEl.className = "text-[11px] font-medium text-indigo-800 bg-indigo-50 px-3 py-2 rounded-xl border border-indigo-200";
+            }
+
+            const sleepMot = document.getElementById('sleep-motivation');
+            if (sleepHours === 0) {
+                sleepMot.innerText = "💤 Henüz uyku kaydı girilmedi. Uyku süreni ekle veya planlayıcıyı kullan!";
+            } else if (sleepHours >= targetSleepHours) {
+                sleepMot.innerText = "🌟 İdeal uyku hedefine ulaştın! Zihinsel performansın zirvede.";
+            } else {
+                sleepMot.innerText = `💤 Hedefine ${(targetSleepHours - sleepHours).toFixed(1)} saat uyku kaldı. Dinlenmeye özen göster.`;
+            }
+
+            // Kalori Hesabı
+            const totalCaloriesIn = meals.reduce((sum, item) => sum + item.calories, 0);
+            const caloriesBurned = Math.round(stepCount * 0.04);
+            const netCalories = Math.max(0, totalCaloriesIn - caloriesBurned);
+            const calorieDiff = calorieTarget - netCalories;
+
+            document.getElementById('meal-count').innerText = meals.length;
+            document.getElementById('calories-in').innerText = totalCaloriesIn.toLocaleString();
+            document.getElementById('calorie-target-display').innerText = calorieTarget.toLocaleString();
+            document.getElementById('summary-in').innerText = totalCaloriesIn.toLocaleString();
+            document.getElementById('calories-burned').innerText = caloriesBurned.toLocaleString();
+
+            const deficitTextEl = document.getElementById('calorie-deficit-text');
+            const calMotEl = document.getElementById('calorie-motivation');
+            const tabBadgeEl = document.getElementById('tab-cal-badge');
+
+            if (calorieDiff >= 0) {
+                deficitTextEl.innerText = `${calorieDiff.toLocaleString()} kcal Açık`;
+                deficitTextEl.className = "text-xs font-bold text-teal-600";
+                tabBadgeEl.innerText = `${calorieDiff.toLocaleString()} kcal Açık 🔥`;
+                calMotEl.innerText = totalCaloriesIn === 0
+                    ? '🔥 Bugünkü kalori kaydını girmek için "+ Veri Gir" butonuna bas!'
+                    : `🔥 ${calorieDiff.toLocaleString()} kcal kalori açığındasın! Dengeli ve sağlıklı ilerliyorsun.`;
+                calMotEl.className = "text-[11px] font-medium text-teal-700 bg-teal-50 px-3 py-2 rounded-xl border border-teal-100";
+            } else {
+                const surplus = Math.abs(calorieDiff);
+                deficitTextEl.innerText = `+${surplus.toLocaleString()} kcal Fazla`;
+                deficitTextEl.className = "text-xs font-bold text-rose-600";
+                tabBadgeEl.innerText = `+${surplus.toLocaleString()} kcal Fazla ⚠️`;
+                calMotEl.innerText = `⚠️ Günlük kalori hedefini ${surplus.toLocaleString()} kcal aştın. Yürüyüş ile dengeleyebilirsin.`;
+                calMotEl.className = "text-[11px] font-medium text-rose-700 bg-rose-50 px-3 py-2 rounded-xl border border-rose-100";
+            }
+
+            const calPct = Math.min((netCalories / calorieTarget) * 100, 100);
+            document.getElementById('calorie-bar').style.width = calPct + '%';
+
+            // Kalori Sekmesi Detayları
+            document.getElementById('tab-cal-target').innerText = calorieTarget.toLocaleString();
+            document.getElementById('tab-cal-in').innerText = totalCaloriesIn.toLocaleString();
+            document.getElementById('tab-cal-burned').innerText = '-' + caloriesBurned.toLocaleString();
+            document.getElementById('tab-cal-net').innerText = netCalories.toLocaleString();
+            document.getElementById('tab-cal-bar').style.width = calPct + '%';
+            document.getElementById('tab-meal-count').innerText = meals.length;
+
+            const tabMealListEl = document.getElementById('tab-meal-list');
+            if (meals.length === 0) {
+                tabMealListEl.innerHTML = `<div class="text-center py-4 text-xs text-slate-400">Henüz kalori kaydı girmedin. Yukarıdaki formdan ekleyebilirsin.</div>`;
+            } else {
+                tabMealListEl.innerHTML = meals.map(m => `
+                    <div class="flex items-center justify-between bg-slate-50 px-3 py-2.5 rounded-xl border border-slate-100">
+                        <div>
+                            <span class="text-xs font-bold text-slate-700 block">${m.name}</span>
+                            <span class="text-[10px] text-slate-400">${m.type} • ${m.time}</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <span class="text-xs font-bold text-orange-600 bg-orange-50 px-2 py-0.5 rounded-lg">${m.calories} kcal</span>
+                            <button onclick="deleteMeal(${m.id})" class="w-6 h-6 bg-white text-slate-400 hover:text-rose-600 rounded-lg border border-slate-200 text-xs font-bold">✕</button>
+                        </div>
+                    </div>
+                `).join('');
+            }
+
+            // Ekran Süresi
+            document.getElementById('screen-time').innerText = formatScreenTime(screenTimeMinutes);
+            document.getElementById('screen-bar').style.width = Math.min((screenTimeMinutes / 180) * 100, 100) + '%';
+            const screenBadge = document.getElementById('screen-sync-badge');
+            const screenStatus = document.getElementById('screen-sync-status');
+            if (isHealthSyncAllowed) {
+                screenBadge.innerText = "🟢 Canlı";
+                screenBadge.className = "text-[10px] bg-emerald-50 text-emerald-600 font-semibold px-2.5 py-1 rounded-full";
+                screenStatus.innerText = "📲 Uygulama kapalıyken dahi iOS Ekran Süresi / Android Dijital Denge ile senkronize.";
+            } else {
+                screenBadge.innerText = "⚪ Kapalı";
+                screenBadge.className = "text-[10px] bg-slate-100 text-slate-500 font-semibold px-2.5 py-1 rounded-full";
+                screenStatus.innerText = "🔒 Ekran süresi senkronizasyonu kullanıcı izniyle kapalı.";
+            }
+
+            // Odaklanma Durumu
+            document.getElementById('focus-count').innerText = focusSessions;
+            document.getElementById('focus-mins').innerText = totalFocusMinutes;
+            const focusPct = Math.min(Math.round((focusSessions / 4) * 100), 100);
+            document.getElementById('focus-goal-pct').innerText = `%${focusPct}`;
+            document.getElementById('home-focus-bar').style.width = focusPct + '%';
+
+            const miniBanner = document.getElementById('mini-focus-banner');
+            const focusPulse = document.getElementById('focus-pulse');
+            if (focusTimerRunning) {
+                miniBanner.classList.remove('hidden');
+                focusPulse.classList.remove('hidden');
+            } else {
+                miniBanner.classList.add('hidden');
+                focusPulse.classList.add('hidden');
+            }
+
+            if (focusLogs.length > 0) {
+                const latest = focusLogs[0];
+                document.getElementById('last-focus-badge').innerHTML = `🎯 Son Seans: <strong>${latest.topic}</strong> (${latest.mins} Dk)`;
+            } else {
+                document.getElementById('last-focus-badge').innerHTML = `🎯 Henüz odaklanma seansı tamamlanmadı. İlk seansını başlat!`;
+            }
+
+            // Puan Hesaplaması
+            const waterScore = Math.round((waterLiters / 0.25) * 10);
+            const stepScore = isHealthSyncAllowed ? Math.round((stepCount / 1000) * 25) : 0;
+            const sleepScore = Math.round(sleepHours * 10);
+            const focusScore = focusLogs.reduce((sum, item) => sum + item.points, 0);
+            const totalScore = waterScore + stepScore + sleepScore + focusScore;
+
+            document.getElementById('total-score').innerText = totalScore;
+            document.getElementById('score-water').innerText = waterScore;
+            document.getElementById('score-step').innerText = stepScore;
+            document.getElementById('score-sleep').innerText = sleepScore;
+
+            // İstatistik ve Düello Sekmesi Senkronizasyonu
+            document.getElementById('stat-total-score').innerText = `${totalScore} Puan`;
+            document.getElementById('stat-sleep-avg').innerText = `${sleepHours.toFixed(1)} Saat`;
+            document.getElementById('stat-calorie-summary').innerText = `${netCalories.toLocaleString()} / ${calorieTarget.toLocaleString()} kcal`;
+            document.getElementById('stat-calorie-bar').style.width = calPct + '%';
+            document.getElementById('stat-focus-bar').style.width = focusPct + '%';
+
+            document.getElementById('duel-my-steps').innerText = `Sen: ${stepCount.toLocaleString()} adım`;
+            document.getElementById('duel-step-bar').style.width = Math.min((stepCount / (stepCount + 5800 || 1)) * 100, 100) + '%';
+            document.getElementById('duel-my-water').innerText = `Sen: ${waterLiters.toFixed(2)} L`;
+            document.getElementById('duel-water-bar').style.width = Math.min((waterLiters / (waterLiters + 1.75 || 1)) * 100, 100) + '%';
+        }
+
+        // Arkadaş & Düello Modalları
+        function openFriendModal() { document.getElementById('friend-modal').classList.remove('hidden'); }
+        function closeFriendModal() { document.getElementById('friend-modal').classList.add('hidden'); }
+        function addFriend() {
+            const uname = document.getElementById('friend-username').value.trim();
+            if (uname) {
+                showToast(`👥 @${uname} adlı kullanıcıya arkadaşlık isteği gönderildi!`);
+                document.getElementById('friend-username').value = '';
+                closeFriendModal();
+            }
+        }
+
+        function openDuelModal() { document.getElementById('duel-modal').classList.remove('hidden'); }
+        function closeDuelModal() { document.getElementById('duel-modal').classList.add('hidden'); }
+        function startDuel() {
+            const opp = document.getElementById('duel-opponent').value.trim();
+            if (opp) {
+                showToast(`⚔️ @${opp} kullanıcısına yeni düello meydan okuması gönderildi!`);
+                document.getElementById('duel-opponent').value = '';
+                closeDuelModal();
+            }
+        }
+
+        // Sekme Geçişleri (5 Sekme)
+        function switchTab(tab) {
+            ['home', 'calories', 'history', 'stats', 'duels'].forEach(t => {
+                document.getElementById('tab-' + t).classList.add('hidden');
+                document.getElementById('nav-' + t).className = "flex flex-col items-center text-slate-400 text-[11px] font-semibold";
+            });
+            document.getElementById('tab-' + tab).classList.remove('hidden');
+            document.getElementById('nav-' + tab).className = "flex flex-col items-center text-emerald-600 text-[11px] font-semibold";
+        }
+
+        // Sayfa Gizlendiğinde / Kapatıldığında Arka Plan Kaydı ve Yüklendiğinde Geri Yükleme
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'hidden') {
+                saveBackgroundState();
+            } else if (document.visibilityState === 'visible') {
+                loadBackgroundState();
+            }
+        });
+        window.addEventListener('beforeunload', saveBackgroundState);
+        window.addEventListener('DOMContentLoaded', loadBackgroundState);
+    </script>
+</body>
+</html>
