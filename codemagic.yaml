@@ -6,66 +6,55 @@ workflows:
     environment:
       xcode: latest
     scripts:
-      - name: Build Unsigned IPA
+      - name: Build MindMe Native IPA
         script: |
           set -e
           rm -rf Payload MindMe.ipa main.m
           mkdir -p Payload/MindMe.app
 
+          HTML_FILE=$(find . -maxdepth 4 -name "index.html" -not -path "./Payload/*" | head -n 1)
+          if [ -n "$HTML_FILE" ]; then
+            cp "$HTML_FILE" Payload/MindMe.app/index.html
+          else
+            echo "HATA: Depoda index.html bulunamadi!"
+            exit 1
+          fi
+
           cat << 'EOF' > main.m
           #import <UIKit/UIKit.h>
           #import <WebKit/WebKit.h>
           #import <Foundation/Foundation.h>
-          #import <CoreGraphics/CoreGraphics.h>
-
-          static NSString *const kMindMeURL = @"https://mindme.netlify.app";
 
           @interface MindMeViewController : UIViewController <WKNavigationDelegate>
           @property (nonatomic, strong) WKWebView *webView;
-          @property (nonatomic, strong) UIActivityIndicatorView *spinner;
           @end
 
           @implementation MindMeViewController
           - (void)viewDidLoad {
               [super viewDidLoad];
-              self.view.backgroundColor = [UIColor colorWithRed:0.07 green:0.08 blue:0.12 alpha:1.0];
+              self.view.backgroundColor = [UIColor colorWithRed:0.02 green:0.59 blue:0.41 alpha:1.0];
 
               WKWebViewConfiguration *config = [[WKWebViewConfiguration alloc] init];
               config.allowsInlineMediaPlayback = YES;
+              [config.preferences setValue:@YES forKey:@"allowFileAccessFromFileURLs"];
 
               self.webView = [[WKWebView alloc] initWithFrame:self.view.bounds configuration:config];
               self.webView.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
               self.webView.navigationDelegate = self;
-              self.webView.scrollView.bounces = YES;
+              self.webView.scrollView.bounces = NO;
+              self.webView.scrollView.contentInsetAdjustmentBehavior = UIScrollViewContentInsetAdjustmentNever;
               [self.view addSubview:self.webView];
 
-              self.spinner = [[UIActivityIndicatorView alloc] initWithActivityIndicatorStyle:UIActivityIndicatorViewStyleLarge];
-              self.spinner.color = [UIColor whiteColor];
-              self.spinner.center = self.view.center;
-              self.spinner.autoresizingMask = UIViewAutoresizingFlexibleLeftMargin | UIViewAutoresizingFlexibleRightMargin | UIViewAutoresizingFlexibleTopMargin | UIViewAutoresizingFlexibleBottomMargin;
-              [self.spinner startAnimating];
-              [self.view addSubview:self.spinner];
-
-              NSURL *url = [NSURL URLWithString:kMindMeURL];
-              if (url) {
-                  [self.webView loadRequest:[NSURLRequest requestWithURL:url]];
+              NSString *htmlPath = [[NSBundle mainBundle] pathForResource:@"index" ofType:@"html"];
+              if (htmlPath) {
+                  NSURL *fileURL = [NSURL fileURLWithPath:htmlPath];
+                  NSURL *readAccessURL = [fileURL URLByDeletingLastPathComponent];
+                  [self.webView loadFileURL:fileURL allowingReadAccessToURL:readAccessURL];
               }
           }
 
-          - (void)webView:(id<WKNavigationDelegate>)webView didFinishNavigation:(WKNavigation *)navigation {
-              [self.spinner stopAnimating];
-          }
-
-          - (void)webView:(WKWebView *)navigation didFailProvisionalNavigation:(WKWebView *)errorNavigation withError:(NSError *)error {
-              [self.spinner stopAnimating];
-              UILabel *label = [[UILabel alloc] initWithFrame:CGRectInset(self.view.bounds, 24, 80)];
-              label.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
-              label.textColor = [UIColor whiteColor];
-              label.numberOfLines = 0;
-              label.textAlignment = NSTextAlignmentCenter;
-              label.font = [UIFont systemFontOfSize:16 weight:UIFontWeightSemibold];
-              label.text = [NSString stringWithFormat:@"Sayfa yüklenemedi:\n%@", error.localizedDescription];
-              [self.view addSubview:label];
+          - (UIStatusBarStyle)preferredStatusBarStyle {
+              return UIStatusBarStyleLightContent;
           }
           @end
 
@@ -94,7 +83,7 @@ workflows:
             main.m -o Payload/MindMe.app/MindMe
           chmod +x Payload/MindMe.app/MindMe
 
-          printf '<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">\n<plist version="1.0">\n<dict>\n  <key>CFBundleExecutable</key>\n  <string>MindMe</string>\n  <key>CFBundleIdentifier</key>\n  <string>com.mindme.app</string>\n  <key>CFBundleName</key>\n  <string>MindMe</string>\n  <key>CFBundlePackageType</key>\n  <string>APPL</string>\n  <key>CFBundleShortVersionString</key>\n  <string>1.0</string>\n  <key>CFBundleVersion</key>\n  <string>1</string>\n  <key>LSRequiresIPhoneOS</key>\n  <true/>\n  <key>UILaunchScreen</key>\n  <dict/>\n</dict>\n</plist>\n' > Payload/MindMe.app/Info.plist
+          printf '<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">\n<plist version="1.0">\n<dict>\n  <key>CFBundleExecutable</key>\n  <string>MindMe</string>\n  <key>CFBundleIdentifier</key>\n  <string>com.mindme.app</string>\n  <key>CFBundleName</key>\n  <string>Mind&amp;Me</string>\n  <key>CFBundleDisplayName</key>\n  <string>Mind&amp;Me</string>\n  <key>CFBundlePackageType</key>\n  <string>APPL</string>\n  <key>CFBundleShortVersionString</key>\n  <string>1.0</string>\n  <key>CFBundleVersion</key>\n  <string>2</string>\n  <key>LSRequiresIPhoneOS</key>\n  <true/>\n  <key>UILaunchScreen</key>\n  <dict/>\n</dict>\n</plist>\n' > Payload/MindMe.app/Info.plist
 
           zip -r MindMe.ipa Payload
     artifacts:
