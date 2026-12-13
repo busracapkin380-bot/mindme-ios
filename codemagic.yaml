@@ -13,6 +13,8 @@ workflows:
           cat << 'EOF' > main.m
           #import <UIKit/UIKit.h>
           #import <WebKit/WebKit.h>
+          #import <Foundation/Foundation.h>
+          #import <CoreGraphics/CoreGraphics.h>
 
           static NSString *const kMindMeURL = @"https://mindme.netlify.app";
 
@@ -52,7 +54,7 @@ workflows:
               [self.spinner stopAnimating];
           }
 
-          - (void)webView:(WKWebView *)navigation didFailProvisionalNavigation:(WKNavigation *)errorNavigation withError:(NSError *)error {
+          - (void)webView:(WKWebView *)navigation didFailProvisionalNavigation:(WKWebView *)errorNavigation withError:(NSError *)error {
               [self.spinner stopAnimating];
               UILabel *label = [[UILabel alloc] initWithFrame:CGRectInset(self.view.bounds, 24, 80)];
               label.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
@@ -86,7 +88,7 @@ workflows:
           EOF
 
           xcrun --sdk iphoneos clang -arch arm64 -mios-version-min=15.0 \
-            -framework UIKit -framework WebKit -lobjc \
+            -framework Foundation -framework CoreGraphics -framework UIKit -framework WebKit -lobjc \
             main.m -o Payload/MindMe.app/MindMe
           chmod +x Payload/MindMe.app/MindMe
 
