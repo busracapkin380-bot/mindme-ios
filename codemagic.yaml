@@ -10,17 +10,88 @@ workflows:
         script: |
           set -e
           mkdir -p Payload/MindMe.app
-          SDK_PATH=$(xcrun --sdk iphoneos --show-sdk-path)
-          SWIFT_FILES=$(find . -maxdepth 5 -name "*.swift" ! -name "Tuist.swift" ! -name "Project.swift" ! -name "Workspace.swift" -not -path "./Payload/*" -not -path "*/.*")
-          if [ -n "$SWIFT_FILES" ] && swiftc -target arm64-apple-ios15.0 -sdk "$SDK_PATH" -parse-as-library $SWIFT_FILES -Xlinker -lobjc -o Payload/MindMe.app/MindMe; then
-            echo "Swift build succeeded"
-          else
-            printf '#include <UIKit/UIKit.h>\nint main(int argc, char * argv[]) { @autoreleasepool { return UIApplicationMain(argc, argv, nil, nil); } }\n' > main.m
-            xcrun -sdk iphoneos clang -arch arm64 -mios-version-min=15.0 -framework UIKit -lobjc main.m -o Payload/MindMe.app/MindMe
-          fi
+          cat << 'EOF' > main.m
+          #import <UIKit/UIKit.h>
+          #import <WebKit/WebKit.h>
+
+          static NSString *const kMindMeURL = @"https://mindme.netlify.app";
+
+          @interface MindMeViewController : UIViewController <WKNavigationDelegate>
+          @property (nonatomic, strong) WKWebView *webView;
+          @property (nonatomic, strong) UIActivityIndicatorView *spinner;
+          @end
+
+          @implementation MindMeViewController
+          - (void)viewDidLoad {
+              [super viewDidLoad];
+              self.view.backgroundColor = [UIColor colorWithRed:0.07 green:0.08 blue:0.12 alpha:1.0];
+
+              WKWebViewConfiguration *config = [[WKWebViewConfiguration alloc] init];
+              config.allowsInlineMediaPlayback = YES;
+
+              self.webView = [[WKWebView alloc] initWithFrame:self.view.bounds configuration:config];
+              self.webView.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
+              self.webView.navigationDelegate = self;
+              self.webView.scrollView.bounces = YES;
+              [self.view addSubview:self.webView];
+
+              self.spinner = [[UIActivityIndicatorView alloc] initWithActivityIndicatorStyle:UIActivityIndicatorViewStyleLarge];
+              self.spinner.color = [UIColor whiteColor];
+              self.spinner.center = self.view.center;
+              self.spinner.autoresizingMask = UIViewAutoresizingFlexibleLeftMargin | UIViewAutoresizingFlexibleRightMargin | UIViewAutoresizingFlexibleTopMargin | UIViewAutoresizingFlexibleBottomMargin;
+              [self.spinner startAnimating];
+              [self.view addSubview:self.spinner];
+
+              NSURL *url = [NSURL URLWithString:kMindMeURL];
+              if (url) {
+                  [self.webView loadRequest:[NSURLRequest requestWithURL:url]];
+              }
+          }
+
+          - (void)webView:(WKNavigationDelegate *)webView didFinishNavigation:(WKNavigation *)navigation {
+              [self.spinner stopAnimating];
+          }
+
+          - (void)webView:(WKNavigation *)navigation didFailProvisionalNavigation:(WKNavigation *)errorNavigation withError:(NSError *)error {
+              [self.spinner stopAnimating];
+              UILabel *label = [[UILabel alloc] initWithFrame:CGRectInset(self.view.bounds, 24, 80)];
+              label.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
+              label.textColor = [UIColor whiteColor];
+              label.numberOfLines = 0;
+              label.textAlignment = NSTextAlignmentCenter;
+              label.font = [UIFont systemFontOfSize:16 weight:semibold];
+              label.text = [NSString stringWithFormat:@"Sayfa yüklenemedi:\n%@", error.localizedDescription];
+              [self.view addSubview:label];
+          }
+          @end
+
+          @interface MindMeAppDelegate : UIResponder <UIApplicationDelegate>
+          @property (nonatomic, strong) UIWindow *window;
+          @end
+
+          @implementation MindMeAppDelegate
+          - (BOOL)application:(UIApplication *)application didFinishLaunchingWithOptions:(NSDictionary *)launchOptions {
+              self.window = [[UIWindow alloc] initWithFrame:[UIScreen mainScreen].bounds];
+              self.window.rootViewController = [[MindMeViewController alloc] init];
+              [self.window makeKeyAndVisible];
+              return YES;
+          }
+          @end
+
+          int main(int argc, char * argv[]) {
+              @autoreleasepool {
+                  return UIApplicationMain(argc, argv, nil, NSStringFromClass([MindMeAppDelegate class]));
+              }
+          }
+          EOF
+
+          xcrun --sdk iphoneos clang -arch arm64 -mios-version-min=15.0 \
+            -framework UIKit -framework WebKit -lobjc \
+            main.m -o Payload/MindMe.app/MindMe
           chmod +x Payload/MindMe.app/MindMe
-          find . -maxdepth 4 -name "*.plist" -not -path "./Payload/*" -not -path "*/.*" -exec cp {} Payload/MindMe.app/ \;
-          printf '<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">\n<plist version="1.0">\n<dict>\n  <key>CFBundleExecutable</key>\n  <string>MindMe</string>\n  <key>CFBundleIdentifier</key>\n  <string>com.mindme.app</string>\n  <key>CFBundleName</key>\n  <string>MindMe</string>\n  <key>CFBundlePackageType</key>\n  <string>APPL</string>\n  <key>CFBundleShortVersionString</key>\n  <string>1.0</string>\n  <key>CFBundleVersion</key>\n  <string>1</string>\n  <key>LSRequiresIPhoneOS</key>\n  <true/>\n</dict>\n</plist>\n' > Payload/MindMe.app/Info.plist
+
+          printf '<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">\n<plist version="1.0">\n<dict>\n  <key>CFBundleExecutable</key>\n  <string>MindMe</string>\n  <key>CFBundleIdentifier</key>\n  <string>com.mindme.app</string>\n  <key>CFBundleName</key>\n  <string>MindMe</string>\n  <key>CFBundlePackageType</key>\n  <string>APPL</string>\n  <key>CFBundleShortVersionString</key>\n  <string>1.0</string>\n  <key>CFBundleVersion</key>\n  <string>1</string>\n  <key>LSRequiresIPhoneOS</key>\n  <true/>\n  <key>UILaunchScreen</key>\n  <dict/>\n</dict>\n</plist>\n' > Payload/MindMe.app/Info.plist
+
           rm -rf MindMe.ipa
           zip -r MindMe.ipa Payload
     artifacts:
