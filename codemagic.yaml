@@ -48,18 +48,18 @@ workflows:
               }
           }
 
-          - (void)webView:(WKNavigationDelegate *)webView didFinishNavigation:(WKNavigation *)navigation {
+          - (void)webView:(id<WKNavigationDelegate>)webView didFinishNavigation:(WKNavigation *)navigation {
               [self.spinner stopAnimating];
           }
 
-          - (void)webView:(WKNavigation *)navigation didFailProvisionalNavigation:(WKNavigation *)errorNavigation withError:(NSError *)error {
+          - (void)webView:(WKWebView *)navigation didFailProvisionalNavigation:(WKNavigation *)errorNavigation withError:(NSError *)error {
               [self.spinner stopAnimating];
               UILabel *label = [[UILabel alloc] initWithFrame:CGRectInset(self.view.bounds, 24, 80)];
               label.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
               label.textColor = [UIColor whiteColor];
               label.numberOfLines = 0;
               label.textAlignment = NSTextAlignmentCenter;
-              label.font = [UIFont systemFontOfSize:16 weight:semibold];
+              label.font = [UIFont systemFontOfSize:16 weight:UIFontWeightSemibold];
               label.text = [NSString stringWithFormat:@"Sayfa yüklenemedi:\n%@", error.localizedDescription];
               [self.view addSubview:label];
           }
